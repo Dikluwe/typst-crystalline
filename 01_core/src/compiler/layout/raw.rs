@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/raw.md
-//! @prompt-hash d7c80f84
+//! @prompt-hash 7284468f
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -213,6 +213,7 @@ pub(super) fn default_style(
             "DejaVu Sans Mono".into(),
         )),
         fill: chain.fill().or_else(|| outer.fill.clone()),
+        stroke: chain.stroke().or_else(|| outer.stroke.clone()),
         ..outer.clone()
     }
 }
@@ -510,6 +511,7 @@ fn layout_prepared<M: FontMetrics, S: ImageSizer>(
     let block_font = base_style.size.val();
     let raw_indent_state = owns_block.then(|| begin_block(layouter, block_font, &prev));
     base_style.fill = layouter.chain.fill().or(base_style.fill);
+    base_style.stroke = layouter.chain.stroke().or(base_style.stroke);
     // A gramática typc não é disponibilizada por todas as bundles two-face.
     // Átomos Auto/Bool conservam a cor constant.language da paleta Typst Light.
     if e.lang.as_deref() == Some("typc")

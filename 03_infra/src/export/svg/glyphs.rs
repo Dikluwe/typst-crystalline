@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/svg/glyphs.md
-//! @prompt-hash 8277944d
+//! @prompt-hash 1e040eaa
 //! @layer L3
 //! @updated 2026-11-07
 
@@ -339,6 +339,7 @@ pub(super) fn render_direct_glyph(
             TransformMatrix::translate(pos.x.0, pos.y.0).concat(&flip),
         ),
     );
+    write_text_stroke(xml, style, paint_defs);
     xml.end_element();
 }
 
@@ -404,6 +405,7 @@ pub(super) fn render_text_shaped(
                 baseline.concat(&TransformMatrix::translate(x + x_offset, y + y_offset)),
             ),
         );
+        write_text_stroke(xml, style, paint_defs);
         xml.end_element();
 
         x += f64::from(glyph.x_advance) * scale
@@ -417,6 +419,22 @@ pub(super) fn render_text_shaped(
 
     xml.end_element();
 }
+/// `text(stroke:)` nos atributos do próprio glifo, já escalado em pt.
+fn write_text_stroke(
+    xml: &mut XmlWriter,
+    style: &typst_core::entities::layout_types::TextStyle,
+    paint_defs: &mut PaintDefs,
+) {
+    let Some(stroke) = style.frame_stroke() else { return };
+    let color = style
+        .stroke
+        .as_deref()
+        .map(|s| typst_core::entities::paint::Paint::Solid(s.paint.to_color()));
+    let reference =
+        paint_defs.text_reference(color.as_ref(), TransformMatrix::identity());
+    super::geometry::write_stroke_attrs(xml, &stroke, Some(&reference.value));
+}
+
 fn write_text_fill(xml: &mut XmlWriter, reference: PaintReference) {
     xml.write_attribute("fill", &reference.value);
     if let Some(reason) = reference.fallback {
@@ -439,6 +457,7 @@ pub(super) fn render_html_text(
         xml,
         paint_defs.text_reference(style.fill.as_ref(), TransformMatrix::identity()),
     );
+    write_text_stroke(xml, style, paint_defs);
     xml.write_text(text.as_str());
     xml.end_element();
 }
@@ -562,5 +581,33 @@ mod r10_fractional_tracking_tests {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod text_stroke_tests {
+    use super::*;
+    use typst_core::entities::geometry::Stroke;
+    use typst_core::entities::layout_types::{Length, TextStyle};
+    use typst_core::entities::paint::Paint;
+
+    #[test]
+    fn text_stroke_becomes_attributes_of_the_glyph() {
+        let style = TextStyle {
+            stroke: Some(std::sync::Arc::new(Stroke {
+                paint: Paint::Solid(typst_core::entities::layout_types::Color::rgb(
+                    255, 0, 0,
+                )),
+                thickness: Length::pt(2.0),
+                ..Stroke::default()
+            })),
+            ..TextStyle::default()
+        };
+        let mut xml = XmlWriter::new(Default::default());
+        xml.start_element("use");
+        write_text_stroke(&mut xml, &style, &mut PaintDefs::default());
+        let svg = xml.end_document();
+        assert!(svg.contains("stroke=\"#ff0000\""), "{svg}");
+        assert!(svg.contains("stroke-width=\"2\""), "{svg}");
     }
 }

@@ -1,5 +1,5 @@
 # L0 — stream/text
-Hash do Código: 25cc3193
+Hash do Código: eed13e63
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/export/shaped-text-products.toml sha256:f856f51068f7a213d8eca2c9d609bfad9338c169650af1388ec939ee0c9a99b3
@@ -522,3 +522,11 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. A gradient fill emits no local color operator; it inherits the pattern prefix. Solid and absent fill keep their operators.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Text stroke (2026-12-25)
+
+Source: `lab/typst-original/crates/typst-pdf/src/text.rs:37-41`.
+
+What must hold: a stroked text block sets colour, width, cap, join, miter limit and dash, and paints with `2 Tr`, inside its graphics state, in the compact and verbose modes, for text and math glyphs. The declared stroke replaces the synthetic bold stroke.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

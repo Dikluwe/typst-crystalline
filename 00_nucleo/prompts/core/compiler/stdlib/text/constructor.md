@@ -1,5 +1,5 @@
 # L0 — stdlib/text/constructor
-Hash do Código: 750e4178
+Hash do Código: aa85c6c0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165
@@ -149,3 +149,9 @@ Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): v
 `text.region`, and `none` clears it, as `set text` does.
 
 Prepared on 2026-12-23 after the request relayed by the coordinating session (“Peça para eles continuarem”): vanilla-parity correction of automatic quotes by language and region, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Text stroke (2026-12-25)
+
+What must hold: `text(stroke:)` and the set rule share `text_stroke`, which sends `none` or a `Stroke` with its declared fields on the `"text.stroke"` channel. Scope and measurement: `entities/layout_types.md`.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

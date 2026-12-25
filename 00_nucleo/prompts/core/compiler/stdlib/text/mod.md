@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/text/mod
-Hash do Código: d311d11d
+Hash do Código: 93ecd833
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/mod.rs`
@@ -48,3 +48,9 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without
 Re-exports `check_text_options`, `parse_text_lang`, `parse_text_style`, `parse_text_weight` and `reject_leftover` to the compiler, so that `#set text` and `text(..)` share one cast per option (`00_nucleo/prompts/core/compiler/stdlib/text/constructor.md`).
 
 Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.
+
+## Text stroke (2026-12-25)
+
+What must hold: `text_stroke` is re-exported to the set rule.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

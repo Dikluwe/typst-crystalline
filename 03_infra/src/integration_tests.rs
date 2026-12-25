@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/integration_tests.md
-//! @prompt-hash 35c0574c
+//! @prompt-hash bf91c8f5
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -2883,17 +2883,15 @@ mod integration {
 
     // ── Passo 107 (encerra DEBT-49): warnings reais de #set ────────────
 
-    /// Propriedade `stroke` em `#set text(...)` não está
+    /// Propriedade `kerning` em `#set text(...)` não está
     /// implementada — emite warning com mensagem específica.
     ///
-    /// Passo 132B (ADR-0053): canary DEBT-50 migrou de `font`
-    /// para hyphenate; agora usa `stroke`, pois hyphenate é capturado.
-    /// `font` passou a ser capturado
-    /// via `FontList`. Teste renomeado de
-    /// `debt49_set_text_font_emite_warning`.
+    /// Passo 132B (ADR-0053): canary DEBT-50 migrou de `font` para hyphenate
+    /// e depois para `stroke`; com o contorno de texto implementado, usa
+    /// `kerning`.
     #[test]
-    fn debt49_set_text_stroke_emite_warning() {
-        let (world, _dir) = world_from_str(r#"#set text(stroke: 1pt)"#);
+    fn debt49_set_text_kerning_emite_warning() {
+        let (world, _dir) = world_from_str(r#"#set text(kerning: true)"#);
         let source = world.source(world.main()).unwrap();
 
         let (result, warnings) = do_eval_with_sink(&world, &source);
@@ -2901,13 +2899,13 @@ mod integration {
         assert_eq!(
             warnings.len(),
             1,
-            "esperado 1 warning para propriedade 'stroke'; obteve {}: {:?}",
+            "esperado 1 warning para propriedade 'kerning'; obteve {}: {:?}",
             warnings.len(),
             warnings.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
         assert!(
-            warnings[0].described().contains("stroke"),
-            "mensagem deve identificar a propriedade 'stroke'; obteve: {:?}",
+            warnings[0].described().contains("kerning"),
+            "mensagem deve identificar a propriedade 'kerning'; obteve: {:?}",
             warnings[0].described()
         );
         assert!(
@@ -2961,17 +2959,20 @@ mod integration {
     /// P816: `alignment` virou erro hard (não existe no vanilla) — trio
     /// rota para `hyphenate/baseline/stroke` (válidas no vanilla,
     /// não capturadas no cristalino).
+    /// Com o contorno de texto implementado, `stroke` cede a vez a
+    /// `ligatures`.
     #[test]
     fn debt49_set_text_multiplas_propriedades_desconhecidas() {
-        let (world, _dir) =
-            world_from_str(r#"#set text(kerning: false, baseline: 3pt, stroke: 1pt)"#);
+        let (world, _dir) = world_from_str(
+            r#"#set text(kerning: false, baseline: 3pt, ligatures: false)"#,
+        );
         let source = world.source(world.main()).unwrap();
 
         let (_result, warnings) = do_eval_with_sink(&world, &source);
         assert_eq!(
             warnings.len(),
             3,
-            "esperado 3 warnings (kerning, baseline, stroke); obteve {}: {:?}",
+            "esperado 3 warnings (kerning, baseline, ligatures); obteve {}: {:?}",
             warnings.len(),
             warnings.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
@@ -2982,7 +2983,7 @@ mod integration {
             .join("\n");
         assert!(joined.contains("kerning"), "faltou 'kerning': {}", joined);
         assert!(joined.contains("baseline"), "faltou 'baseline': {}", joined);
-        assert!(joined.contains("stroke"), "faltou 'stroke': {}", joined);
+        assert!(joined.contains("ligatures"), "faltou 'ligatures': {}", joined);
     }
 
     /// Propriedades suportadas de `#set text(...)` (bold, italic, size,
@@ -3039,7 +3040,7 @@ mod integration {
     /// `hyphenate: true`.
     #[test]
     fn debt49_dedup_warnings_identicos() {
-        // Dois `#set text(stroke: 1pt)` no mesmo ficheiro. Os spans
+        // Dois `#set text(kerning: true)` no mesmo ficheiro. Os spans
         // são diferentes (linha 1 vs linha 2), por isso dedup não aplica
         // aqui — spans distintos contam como warnings distintos.
         //
@@ -3049,13 +3050,13 @@ mod integration {
         // parsed uma vez por eval). O mecanismo existe no Sink, mas validá-lo
         // requer chamada artificial à API; ver `sink.rs#tests`.
         let (world, _dir) =
-            world_from_str("#set text(stroke: 1pt)\n#set text(stroke: 1pt)");
+            world_from_str("#set text(kerning: true)\n#set text(kerning: true)");
         let source = world.source(world.main()).unwrap();
 
         let (_result, warnings) = do_eval_with_sink(&world, &source);
         // Dois spans distintos → 2 warnings (não deduplicados).
         assert_eq!(warnings.len(), 2,
-            "#set text(stroke) repetido em 2 linhas distintas → 2 warnings (spans diferem); \
+            "#set text(kerning) repetido em 2 linhas distintas → 2 warnings (spans diferem); \
              dedup real validado em tests unitários de Sink");
     }
 
@@ -6489,5 +6490,75 @@ mod integration {
         );
         assert!(warnings.is_empty());
         assert!(extract_page_content_streams_text(&result.unwrap()).contains("(EQ)"));
+    }
+}
+
+#[cfg(test)]
+mod text_stroke_tests {
+    use crate::export::{export_pdf, extract_page_content_streams_text, StreamMode};
+    use crate::world::SystemWorld;
+    use typst_core::contracts::world::World;
+
+    fn pdf(src: &str) -> String {
+        let dir = std::env::temp_dir().join(format!(
+            "text-stroke-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world = SystemWorld::new(&dir, "main.typ").unwrap();
+        let source = world.source(world.main()).unwrap();
+        let (module, warnings) =
+            crate::pipeline::eval_to_module_with_sink(&world, &source);
+        assert!(warnings.is_empty(), "{src}: {warnings:?}");
+        let module = module.unwrap();
+        let doc = typst_core::compiler::layout::layout(module.content().unwrap());
+        extract_page_content_streams_text(&export_pdf(&doc, StreamMode::Verbose).output)
+    }
+
+    const RED: &str = "1.000 0.000 0.000 RG";
+
+    #[test]
+    fn text_stroke_paints_the_glyphs() {
+        for src in [
+            "#text(stroke: 2pt + rgb(\"#ff0000\"))[AB]",
+            "#set text(stroke: 2pt + rgb(\"#ff0000\"))\nAB",
+            "#text(stroke: 2pt + rgb(\"#ff0000\"))[#box[AB]]",
+            "#text(stroke: 2pt + rgb(\"#ff0000\"))[$x$]",
+            "$#text(stroke: 2pt + rgb(\"#ff0000\"))[x]$",
+        ] {
+            let out = pdf(src);
+            assert!(out.contains(RED), "{src}");
+            assert!(out.contains("2.000 w"), "{src}");
+            assert!(out.contains("2 Tr"), "{src}");
+        }
+    }
+
+    #[test]
+    fn an_inner_text_stroke_keeps_what_it_does_not_declare() {
+        let out = pdf("#set text(stroke: rgb(\"#ff0000\"))\n#text(stroke: 3pt)[AB]");
+        assert!(out.contains(RED) && out.contains("3.000 w"), "{out}");
+    }
+
+    #[test]
+    fn text_stroke_none_removes_the_outline() {
+        let out = pdf("#set text(stroke: 1pt)\n#text(stroke: none)[AB]");
+        assert!(!out.contains("2 Tr"));
+    }
+
+    #[test]
+    fn math_rules_take_the_text_stroke() {
+        for body in ["$1/2$", "$sqrt(2)$", "$underline(x)$", "$overline(x)$"] {
+            let plain = pdf(body);
+            let stroked =
+                pdf(&format!("#set text(stroke: 2pt + rgb(\"#ff0000\"))\n{body}"));
+            assert!(!plain.contains(RED), "{body}");
+            // The bar is a shape of its own, stroked after the text blocks.
+            assert!(
+                stroked.matches(RED).count() > stroked.matches("2 Tr").count(),
+                "{body}"
+            );
+        }
     }
 }

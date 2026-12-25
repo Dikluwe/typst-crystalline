@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/stream/text/runs.md
-//! @prompt-hash f03105b9
+//! @prompt-hash a1390360
 //! @layer L3
 //! @updated 2026-11-07
 
@@ -50,6 +50,7 @@ fn verbose_run_compatible(a: &FrameItem, b: &FrameItem) -> bool {
     }
     sa.size == sb.size
         && sa.fill == sb.fill
+        && sa.stroke == sb.stroke
         && sa.weight == sb.weight
         && sa.tracking == sb.tracking
         && sa.bold == sb.bold

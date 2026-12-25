@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash d8071fa0
+//! @prompt-hash 71d5684d
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -169,7 +169,7 @@ pub use crate::compiler::stdlib::structural::{
 };
 pub(in crate::compiler) use crate::compiler::stdlib::text::{
     check_text_options, font_family_name, parse_text_lang, parse_text_style,
-    parse_text_weight, reject_leftover, reject_self_relative, text_spacing,
+    parse_text_weight, reject_leftover, reject_self_relative, text_spacing, text_stroke,
 };
 pub use crate::compiler::stdlib::text::{
     native_highlight, native_lorem, native_lower, native_overline, native_replace,

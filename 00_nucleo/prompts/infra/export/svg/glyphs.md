@@ -1,5 +1,5 @@
 # L0 — svg/glyphs
-Hash do Código: 689e4f49
+Hash do Código: 52963262
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/svg/glyphs.rs`
@@ -192,3 +192,11 @@ paint, a solid control and the absence of tiling on this route.
 ## Shared with the PNG route (2026-12-23)
 
 The glyph font context of the SVG export also serves the raster painting of direct glyphs: the lookup is visible inside the export module, and `export_png_with_glyph_fonts` is the facade. See `infra/export/render.md`, section of 2026-12-23.
+
+## Text stroke (2026-12-25)
+
+Source: `lab/typst-original/crates/typst-svg/src/text.rs:155-160`.
+
+What must hold: each glyph, shaped or math, and the fallback text element carry the stroke attributes of the text style.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

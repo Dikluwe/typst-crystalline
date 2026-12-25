@@ -1,5 +1,5 @@
 # Prompt L0 — layout_types
-Hash do Código: 1bd871ee
+Hash do Código: 6766d450
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -387,3 +387,17 @@ Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-pa
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (section “Relative track sizes (2026-12-18)”).
 
 Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Text stroke (2026-12-25)
+
+Measurement (base commit `a3b3a1d923`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-25): `text(stroke: red)` and `#set text(stroke: 1pt)` paint no outline in text or math; the set rule warns "property 'stroke' is not supported yet".
+
+Source: `lab/typst-original/crates/typst-library/src/text/mod.rs:318-324` (`Option<Stroke>` text property); `typst-layout/src/inline/shaping.rs:344` and `math/fragment/glyph.rs:171` resolve it on every glyph.
+
+Classification: language (a text property of the language had no effect).
+
+What must hold: `TextStyle` carries the declared stroke, shared by `Arc`; `frame_stroke()` gives the visible outline with `em` resolved at the glyph size, `None` when the thickness is not positive.
+
+Limits: a gradient or tiling stroke paint is drawn in its representative colour; stroke alpha is not applied in PDF; layout bounds do not grow.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

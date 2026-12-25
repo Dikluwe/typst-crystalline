@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 2d499c17
+Hash do Código: 368ac37a
 
 
 
@@ -840,3 +840,13 @@ Classification: language (the rule's color must show).
 What must hold: size and fill of a `Styled` math leaf are applied through `Source`, `Realized` and `Located` carriers.
 
 Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Text stroke (2026-12-25)
+
+Source: `lab/typst-original/crates/typst-layout/src/math/fraction.rs:73-82`, `math/line.rs:62-71`.
+
+What must hold: `text(stroke:)` around math content inside an equation applies to it, `none` removing it. `math_rule` draws a math bar as a line without stroke, and as a rectangle filled with the text colour and stroked with it.
+
+Limits: the stroked rectangle stays centred on the bar's axis. Vanilla places its top edge there, so its stroked bar sits half a thickness lower; this is not reproduced.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

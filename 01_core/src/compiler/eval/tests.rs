@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 8d74fc39
+//! @prompt-hash 1f3ff97d
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -7940,9 +7940,9 @@ mod regressions {
     /// como sinal de vida do mecanismo de warnings. Consolida os 5
     /// canaries anteriores (126/127/128/129/131b) em 1 único teste.
     #[test]
-    fn eval_set_text_stroke_canary_passo_132b() {
+    fn eval_set_text_kerning_canary_passo_132b() {
         use comemo::Track;
-        let world = MockWorld::new("#set text(stroke: 1pt)\nOlá");
+        let world = MockWorld::new("#set text(kerning: true)\nOlá");
         let src = World::source(&world, World::main(&world)).unwrap();
 
         let routines = Routines::new();
@@ -7962,8 +7962,8 @@ mod regressions {
         assert!(result.is_ok(), "eval falhou: {:?}", result);
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().any(|d| d.described().contains("stroke")),
-            "stroke deve emitir warning (canary); diagnostics: {:?}",
+            diags.iter().any(|d| d.described().contains("kerning")),
+            "kerning deve emitir warning (canary); diagnostics: {:?}",
             diags
         );
     }

@@ -1,5 +1,5 @@
 # L0 — infra/export/render
-Hash do Código: 2afcccf2
+Hash do Código: 44417b11
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/export/raster-decode.toml sha256:2f0f61bd281ffb77a1c9b62a8b40733e248ef55dff4bf2b81104c3c0d6ce5d0f
@@ -269,3 +269,11 @@ What must hold: `render_page_to_png_with_glyph_fonts` paints each direct glyph b
 Limits: direct glyphs inside a tiling cell are still not painted; plain unshaped Text is unchanged. Statements above that leave direct glyphs out of raster output are superseded by this section.
 
 Approved on 2026-12-23 (“Sim, pacote do PNG”): stretched math glyphs appear in PNG output; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Text stroke (2026-12-25)
+
+Source: `lab/typst-original/crates/typst-render/src/text.rs:61,84`.
+
+What must hold: a stroked glyph is painted from its outline, filled and then stroked, with the stroke width in points.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

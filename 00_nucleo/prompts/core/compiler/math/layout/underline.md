@@ -1,5 +1,5 @@
 # L0 — math/layout/underline
-Hash do Código: 08f6bbc3
+Hash do Código: e9834c96
 
 
 Núcleos Tekt:
@@ -102,3 +102,9 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. Math underline and overline inherit the text Paint.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Text stroke (2026-12-25)
+
+What must hold: the horizontal bar is emitted by `math_rule` and takes the text stroke (`math/layout/mod.md`).
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

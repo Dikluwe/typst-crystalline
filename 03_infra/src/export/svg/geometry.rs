@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/svg/geometry.md
-//! @prompt-hash 03bce314
+//! @prompt-hash 9355dff3
 //! @layer L3
 //! @updated 2026-09-26
 
@@ -259,7 +259,11 @@ fn write_shape_attrs(xml: &mut XmlWriter, attrs: &ShapeAttrs) {
     }
 }
 
-fn write_stroke_attrs(xml: &mut XmlWriter, stroke: &Stroke, paint: Option<&str>) {
+pub(super) fn write_stroke_attrs(
+    xml: &mut XmlWriter,
+    stroke: &Stroke,
+    paint: Option<&str>,
+) {
     use typst_core::entities::geometry::{DashLength, LineCap, LineJoin};
 
     xml.write_attribute("stroke", paint.unwrap_or("none"));

@@ -1,5 +1,5 @@
 # L0 — math/layout/frac
-Hash do Código: 78183fd0
+Hash do Código: 964c5a0d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/text-gradient-paint.toml sha256:fa3c28e2415136777f2f215bb4e3e2cf8501a15ecb41b063d5368e232e7ccd4d
@@ -121,3 +121,9 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. The fraction bar inherits the text Paint, as upstream does. None remains black. This supersedes its unconditional None.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Text stroke (2026-12-25)
+
+What must hold: the horizontal bar is emitted by `math_rule` and takes the text stroke (`math/layout/mod.md`).
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

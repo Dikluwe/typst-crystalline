@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: 530339ad
+Hash do Código: c8218fdc
 
 
 
@@ -945,3 +945,9 @@ Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size
 **What must hold.** The test of the default highlight expects the translucent yellow `rgb("#fffd11a1")` of vanilla as the highlight colour of `#highlight[x]`. Behaviour and measurement in `00_nucleo/prompts/core/compiler/stdlib/text/deco.md` (section “Highlight runs and strokes”, 2026-12-17).
 
 Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Text stroke (2026-12-25)
+
+What must hold: the warning canaries use `kerning`, since `stroke` is now supported.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

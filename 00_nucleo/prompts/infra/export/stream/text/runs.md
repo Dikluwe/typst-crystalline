@@ -1,5 +1,5 @@
 # L0 — stream/text/runs
-Hash do Código: bbf8d7a0
+Hash do Código: d8cc430e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/export/word-joiner-unicode.toml sha256:3fbe26365aae1904cecc40eb2cb61bd6c73ea0f6a4d84ca9ba7a8820f028075f
@@ -269,3 +269,9 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. A fused run with gradient fill uses the pattern prefix. Equal Paint is required to fuse.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Text stroke (2026-12-25)
+
+What must hold: occurrences with different strokes are never merged into one run.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

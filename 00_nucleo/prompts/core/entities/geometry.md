@@ -1,5 +1,5 @@
 # Prompt L0 — geometry
-Hash do Código: 5116c0c7
+Hash do Código: b0f80acc
 
 **Layer:** L1, pure geometry; no I/O or font metrics. **Exclusive consumer:** `01_core/src/entities/geometry.rs`. Use existing domain Color/Paint dependencies;no additional external dependency or separate RgbaColor.
 
@@ -181,3 +181,9 @@ Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the va
 What must hold: `Stroke` gains `dash_em: Option<DashPattern>`, the em parts aligned with `dash` (absent when all zero); `declared_dash` gives the declared lengths and `resolve_dash` the point pattern at a font size, equal to `dash` when `dash_em` is absent. `DashPattern`, `DashLength` and `FrameStroke` keep their types. This replaces the sentence "explicit lengths/phase use points" for the declarative Stroke; it still holds for the point part and for prepared strokes. The dash-length em debt noted under Issue 8894 is closed for dash entries and phase.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.
+
+## Text stroke (2026-12-25)
+
+What must hold: `Stroke::inherit_unspecified` fills each field not declared on the inner stroke from a declared field of the outer one, as the vanilla fold of `Stroke` does.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

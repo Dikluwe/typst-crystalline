@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/frac.md
-//! @prompt-hash 17509845
+//! @prompt-hash 1981cd6c
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -11,10 +11,10 @@
 use crate::compiler::layout::FontMetrics;
 use crate::entities::{
     content::Content,
-    layout_types::{FrameItem, MathSize, Point, Pt, TextStyle},
+    layout_types::{FrameItem, MathSize, Pt, TextStyle},
 };
 
-use super::{offset_item, MathBox};
+use super::{math_rule, offset_item, MathBox};
 
 impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
     pub(super) fn layout_frac_horizontal(
@@ -344,13 +344,13 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         // `(width+line_width)/2` (vanilla lab/typst-original/crates/typst-layout/src/math/fraction.rs:60).
         // rationale: P1064 Classe 1A — centragem da linha de fração ((width - line_width) / 2.0)
         let rule_x0 = (width - line_width) / 2.0;
-        items.push(FrameItem::Line {
-            start: Point { x: Pt(rule_x0), y: Pt(rule_local_y) },
-            end: Point { x: Pt(rule_x0 + line_width), y: Pt(rule_local_y) },
-            thickness: rule_thickness,
-            color: style.fill.clone(),
-            cap: crate::entities::geometry::LineCap::Butt,
-        });
+        items.push(math_rule(
+            rule_x0,
+            rule_x0 + line_width,
+            rule_local_y,
+            rule_thickness,
+            style,
+        ));
 
         for item in den_box.items {
             items.push(offset_item(item, Pt(den_x), Pt(den_y)));
@@ -388,6 +388,7 @@ mod readiness_math_tests {
     use super::super::MathLayouter;
     use super::*;
     use crate::compiler::layout::FixedMetrics;
+    use crate::entities::layout_types::Point;
     use crate::entities::math_constants::MathConstants;
     struct GeometryMetrics {
         wide: bool,

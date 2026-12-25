@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash f20282d7
+//! @prompt-hash 78b81510
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -12,6 +12,9 @@ use ecow::EcoString;
 
 use super::symbols;
 use crate::compiler::layout::{vanilla_defaults::PAR_LEADING, FontMetrics};
+use crate::entities::frame_paint::FramePaint;
+use crate::entities::geometry::{FillRule, LineCap, ShapeKind};
+use crate::entities::paint::Paint;
 use crate::entities::{
     content::Content,
     elements::math_attach::MathAttachSlot,
@@ -468,6 +471,47 @@ pub struct EquationExtent {
 }
 
 /// Desloca um `FrameItem` por `(dx, dy)`.
+/// Barra horizontal de math (fração, radical, `underline`/`overline`). Com
+/// `text(stroke:)` é um retângulo preenchido com a cor do texto e contornado,
+/// como os glifos (vanilla `math/fraction.rs:74-82`, `math/line.rs:63-71`).
+pub(super) fn math_rule(
+    x0: f64,
+    x1: f64,
+    y: f64,
+    thickness: f64,
+    style: &TextStyle,
+) -> FrameItem {
+    let Some(stroke) = style.frame_stroke() else {
+        return FrameItem::Line {
+            start: Point { x: Pt(x0), y: Pt(y) },
+            end: Point { x: Pt(x1), y: Pt(y) },
+            thickness,
+            color: style.fill.clone(),
+            cap: LineCap::Butt,
+        };
+    };
+    FrameItem::Shape {
+        pos: Point { x: Pt(x0), y: Pt(y - thickness / 2.0) },
+        kind: ShapeKind::Rect,
+        width: x1 - x0,
+        height: thickness,
+        fill: Some(solid_paint(style.fill.as_ref())),
+        stroke: Some(stroke),
+        fill_rule: FillRule::NonZero,
+        parent_bbox_at_emit: None,
+    }
+}
+
+/// Cor lisa de um paint numa barra de math; ladrilho fica na cor representativa.
+fn solid_paint(paint: Option<&Paint>) -> FramePaint {
+    let Some(paint) = paint else { return FramePaint::Solid(Color::rgb(0, 0, 0)) };
+    match paint {
+        Paint::Solid(color) => FramePaint::Solid(color.clone()),
+        Paint::Gradient(gradient) => FramePaint::Gradient(gradient.clone()),
+        Paint::Tiling(_) => FramePaint::Solid(paint.to_color()),
+    }
+}
+
 pub(super) fn offset_item(item: FrameItem, dx: Pt, dy: Pt) -> FrameItem {
     match item {
         FrameItem::TextSeparator { pos, advance, style, origin, .. } => {
@@ -639,6 +683,7 @@ fn styles_math_paint_and_size(
 ) -> Option<(
     Option<crate::entities::layout_types::Length>,
     Option<crate::entities::paint::Paint>,
+    Option<crate::entities::value::Value>,
 )> {
     use crate::entities::value::Value;
     let d = styled.styles.delta();
@@ -654,6 +699,7 @@ fn styles_math_paint_and_size(
     }
     let mut size = d.size;
     let mut fill = d.fill.clone();
+    let mut stroke = None;
     for (key, value) in &d.custom {
         let accepted = match key.as_str() {
             "text.size" => {
@@ -674,6 +720,10 @@ fn styles_math_paint_and_size(
                 } else {
                     false
                 }
+            }
+            "text.stroke" => {
+                stroke = Some(value.clone());
+                matches!(value, Value::None | Value::Stroke(_))
             }
             _ => false,
         };
@@ -702,7 +752,21 @@ fn styles_math_paint_and_size(
                 | Content::Text(_)
                 | Content::MathMid(_)
         );
-    (applies && (size.is_some() || fill.is_some())).then_some((size, fill))
+    (applies && (size.is_some() || fill.is_some() || stroke.is_some()))
+        .then_some((size, fill, stroke))
+}
+
+/// `text(stroke:)` à volta de math: `none` remove; um `Stroke` herda do
+/// exterior os campos que não declara.
+fn inner_stroke(
+    value: crate::entities::value::Value,
+    outer: Option<&crate::entities::geometry::Stroke>,
+) -> Option<crate::entities::layout_types::TextStroke> {
+    let crate::entities::value::Value::Stroke(mut stroke) = value else { return None };
+    if let Some(outer) = outer {
+        Arc::make_mut(&mut stroke).inherit_unspecified(outer);
+    }
+    Some(stroke)
 }
 
 fn holds_math_structure(content: &Content) -> bool {
@@ -1718,14 +1782,17 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             //   caixas — diagnóstico de P993).
             Content::Realized(e) => self.layout_node(&e.visual, style),
             Content::Styled(styled) if styles_math_paint_and_size(styled).is_some() => {
-                let (size, fill) =
-                    styles_math_paint_and_size(styled).unwrap_or((None, None));
+                let (size, fill, stroke) =
+                    styles_math_paint_and_size(styled).unwrap_or((None, None, None));
                 let mut inner = style.clone();
                 if let Some(size) = size {
                     inner.size = Pt(size.resolve_pt(style.size.val()));
                 }
                 if let Some(fill) = fill {
                     inner.fill = Some(fill);
+                }
+                if let Some(value) = stroke {
+                    inner.stroke = inner_stroke(value, style.stroke.as_deref());
                 }
                 self.layout_node(&styled.body, &inner)
             }

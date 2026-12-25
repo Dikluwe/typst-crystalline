@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/render.md
-//! @prompt-hash 38fad845
+//! @prompt-hash 2712e8a4
 //! @layer L3
 //! @updated 2026-11-07
 //!
@@ -220,6 +220,7 @@ fn render_item(
                 pos.y.0 as f32,
                 size.0 as f32,
                 &paint,
+                style.frame_stroke().as_ref(),
             );
         }
         FrameItem::Image {
@@ -336,6 +337,7 @@ fn render_text_shaped(
     let scale = size / upem;
     let Some(paint) = TextPaint::new(style.fill.as_ref(), state) else { return };
 
+    let stroke = style.frame_stroke();
     let mut x = 0.0f64;
     let y = 0.0f64;
     for glyph in glyphs {
@@ -346,7 +348,17 @@ fn render_text_shaped(
         let gx = (pos.x.0 + x_offset) as f32;
         let gy = (pos.y.0 - y_offset) as f32;
 
-        render_glyph(canvas, state, &face, gid, gx, gy, size as f32, &paint);
+        render_glyph(
+            canvas,
+            state,
+            &face,
+            gid,
+            gx,
+            gy,
+            size as f32,
+            &paint,
+            stroke.as_ref(),
+        );
 
         x += glyph.x_advance as f64 * scale;
     }
@@ -365,10 +377,17 @@ fn render_glyph(
     y: f32,
     size: f32,
     text_paint: &TextPaint<'_>,
+    stroke: Option<&Stroke>,
 ) {
     let ts = state.transform;
     let ppem = size * ts.sy;
-    if ts.kx != 0.0 || ts.ky != 0.0 || ts.sx != ts.sy || !(0.0..=100.0).contains(&ppem) {
+    // Um contorno precisa do caminho do glifo (vanilla `typst-render/src/text.rs:61`).
+    if stroke.is_some()
+        || ts.kx != 0.0
+        || ts.ky != 0.0
+        || ts.sx != ts.sy
+        || !(0.0..=100.0).contains(&ppem)
+    {
         struct Outline(sk::PathBuilder);
         impl ttf_parser::OutlineBuilder for Outline {
             fn move_to(&mut self, x: f32, y: f32) {
@@ -398,7 +417,11 @@ fn render_glyph(
             return;
         };
         let scale = size / f32::from(face.units_per_em());
-        let transform = ts.pre_translate(x, y).pre_scale(scale, -scale);
+        // O caminho passa a pt antes de pintar, para o contorno não escalar.
+        let Some(path) = path.transform(sk::Transform::from_scale(scale, -scale)) else {
+            return;
+        };
+        let transform = ts.pre_translate(x, y);
         let color = match text_paint {
             TextPaint::Solid(color) => *color,
             TextPaint::Gradient { .. } => {
@@ -409,6 +432,13 @@ fn render_glyph(
         let mut paint = sk::Paint::default();
         paint.set_color(color);
         canvas.fill_path(&path, &paint, sk::FillRule::Winding, transform, state.mask);
+        if let Some(stroke) = stroke {
+            if let FramePaint::Solid(color) = &stroke.paint {
+                paint.set_color(color_to_sk(color.clone()));
+                let sk_stroke = raster_stroke(stroke);
+                canvas.stroke_path(&path, &paint, &sk_stroke, transform, state.mask);
+            }
+        }
         return;
     }
     let Some(glyph) = pixglyph::Glyph::load(face, id) else {
@@ -2107,6 +2137,7 @@ mod affine_glyph_regressions {
             50.0,
             30.0,
             &TextPaint::Solid(sk::Color::from_rgba8(20, 40, 80, 160)),
+            None,
         );
         canvas
     }

@@ -1,5 +1,5 @@
 # L0 — raw highlight
-Hash do Código: 659333ef
+Hash do Código: 01d64f53
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/installed-line-ascent.toml sha256:993c94c8c186448b35b1ba8a0d84c1aadd95e9db0a09b19394fe95b08db52c7e
@@ -324,3 +324,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figu
 **What must hold.** Syntax and theme bytes are parsed by `decode_raw_syntax` and `decode_raw_theme` (standard library, memoized). Highlighting looks the language up in the element's own syntaxes, else those of `raw.syntaxes.data`, in order, before the built-in sets, and uses the element's theme, else that of `raw.theme.data`, else Typst Light; expanding tabs keeps the element's theme choice, and only `theme: none` sets it when it removes the language; a token keeps the text fill when its colour is the theme's foreground (black when the theme has none). The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
 
 Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Text stroke (2026-12-25)
+
+What must hold: raw text takes the surrounding text stroke, as it takes the fill.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/root.md
-//! @prompt-hash 8d4ecb25
+//! @prompt-hash 0c79cac0
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -10,10 +10,10 @@
 use crate::compiler::layout::FontMetrics;
 use crate::entities::{
     content::Content,
-    layout_types::{FrameItem, MathSize, Point, Pt, TextStyle},
+    layout_types::{MathSize, Pt, TextStyle},
 };
 
-use super::{offset_item, MathBox};
+use super::{math_rule, offset_item, MathBox};
 
 impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
     pub(super) fn layout_root(
@@ -173,16 +173,13 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         for item in radical_box.items {
             items.push(offset_item(item, Pt(sqrt_x), Pt(sym_dy)));
         }
-        items.push(FrameItem::Line {
-            start: Point { x: Pt(sqrt_x + radical_width), y: Pt(overline_y) },
-            end: Point {
-                x: Pt(sqrt_x + radical_width + rad_box.width),
-                y: Pt(overline_y),
-            },
-            thickness: line_thickness,
-            color: style.fill.clone(),
-            cap: crate::entities::geometry::LineCap::Butt,
-        });
+        items.push(math_rule(
+            sqrt_x + radical_width,
+            sqrt_x + radical_width + rad_box.width,
+            overline_y,
+            line_thickness,
+            style,
+        ));
 
         // 5c. Radicando — à direita do símbolo (após o deslocamento
         //     `sqrt_x` do índice, P970); SEM deslocamento vertical (a sua
@@ -225,6 +222,7 @@ mod multiline_radicand_tests {
     use super::super::MathLayouter;
     use super::*;
     use crate::compiler::layout::FixedMetrics;
+    use crate::entities::layout_types::FrameItem;
 
     fn text_y(items: &[FrameItem], needle: &str) -> f64 {
         items

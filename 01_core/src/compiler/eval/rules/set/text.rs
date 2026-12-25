@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/text.md
-//! @prompt-hash ef830af7
+//! @prompt-hash fd1b151b
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -9,7 +9,7 @@
 use super::*;
 use crate::compiler::stdlib::{
     check_text_options, parse_text_lang, parse_text_style, parse_text_weight,
-    reject_leftover, reject_self_relative,
+    reject_leftover, reject_self_relative, text_stroke,
 };
 
 pub(super) fn eval_set_text(
@@ -120,6 +120,10 @@ pub(super) fn eval_set_text(
                         ))
                     }
                 },
+                "stroke" => {
+                    let stroke = text_stroke(&val, value_span)?;
+                    *engine.styles = engine.styles.push_custom("text.stroke", stroke);
+                }
                 "weight" => {
                     let weight = parse_text_weight(&val, value_span)?;
                     *engine.styles = engine

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/stream/text.md
-//! @prompt-hash ffb1598c
+//! @prompt-hash 6529ca4c
 //! @layer L3
 //! @updated 2026-11-07
 
@@ -181,10 +181,11 @@ pub(crate) fn font_index_for_style(
 /// reach later uncolored content. Empty when the block sets no color.
 fn compact_color_scope(style: &typst_core::entities::layout_types::TextStyle) -> String {
     let color = fill_rg_prefix(&style.fill);
-    if color.is_empty() {
+    let stroke = stroke_tr_ops(style).unwrap_or_default();
+    if color.is_empty() && stroke.is_empty() {
         color
     } else {
-        format!("q\n{color}")
+        format!("q\n{color}{stroke}")
     }
 }
 
@@ -254,7 +255,8 @@ fn emit_text_pdf_inner(
                 String::new()
             };
             let stroke_pt = style.faux_bold_stroke_pt(pdf_defaults::FAUX_BOLD_K);
-            let bold_ops = if stroke_pt > f64::EPSILON {
+            // The declared stroke is already in the scope and replaces faux bold.
+            let bold_ops = if style.stroke.is_none() && stroke_pt > f64::EPSILON {
                 if scope.is_empty() {
                     scope.push_str("q\n");
                 }
@@ -464,11 +466,58 @@ pub(super) fn verbose_block_prefix(
     ));
 }
 
+/// `text(stroke:)`: cor, espessura, cap, join, miter e tracejado do contorno,
+/// seguidos de `2 Tr` (preencher e contornar). `None` sem contorno visível.
+pub(super) fn stroke_tr_ops(
+    style: &typst_core::entities::layout_types::TextStyle,
+) -> Option<String> {
+    use typst_core::entities::geometry::{DashLength, LineCap, LineJoin};
+    let stroke = style.stroke.as_deref()?;
+    let size = style.size.val();
+    let width = stroke.thickness.resolve_pt(size);
+    if width <= 0.0 {
+        return None;
+    }
+    let (r, g, b, _) = stroke.paint.to_color().to_rgba_f32();
+    let cap = match stroke.cap {
+        LineCap::Butt => 0,
+        LineCap::Round => 1,
+        LineCap::Square => 2,
+    };
+    let join = match stroke.join {
+        LineJoin::Miter => 0,
+        LineJoin::Round => 1,
+        LineJoin::Bevel => 2,
+    };
+    let (dash, phase) = match stroke.resolve_dash(size) {
+        Some(pattern) => (
+            pattern
+                .array
+                .iter()
+                .map(|entry| match entry {
+                    DashLength::Length(length) => format!("{length:.3}"),
+                    DashLength::LineWidth => format!("{width:.3}"),
+                })
+                .collect::<Vec<_>>()
+                .join(" "),
+            pattern.phase,
+        ),
+        None => (String::new(), 0.0),
+    };
+    Some(format!(
+        "{r:.3} {g:.3} {b:.3} RG\n{width:.3} w\n{cap} J\n{join} j\n{:.3} M\n[{dash}] {phase:.3} d\n2 Tr\n",
+        stroke.miter_limit
+    ))
+}
+
 /// **P956** — operador `Tr` explícito do envelope verbose: `0 Tr` por
 /// omissão; faux-bold (P139) → `2 Tr` + `{stroke:.3} w` no mesmo envelope.
 pub(super) fn verbose_tr_ops(
     style: &typst_core::entities::layout_types::TextStyle,
 ) -> String {
+    if let Some(ops) = stroke_tr_ops(style) {
+        return ops;
+    }
     let stroke_pt = style.faux_bold_stroke_pt(pdf_defaults::FAUX_BOLD_K);
     if stroke_pt > f64::EPSILON {
         format!("2 Tr\n{stroke_pt:.3} w\n")
@@ -483,7 +532,9 @@ pub(super) fn shaped_tr_ops(
     style: &typst_core::entities::layout_types::TextStyle,
     font: Option<&typst_core::entities::world_types::Font>,
 ) -> String {
-    if style.faux_bold_stroke_pt(pdf_defaults::FAUX_BOLD_K) > f64::EPSILON {
+    if style.stroke.is_none()
+        && style.faux_bold_stroke_pt(pdf_defaults::FAUX_BOLD_K) > f64::EPSILON
+    {
         let realized_weight = font
             .and_then(|font| ttf_parser::Face::parse(font.as_slice(), 0).ok())
             .is_some_and(|face| {
@@ -1245,7 +1296,10 @@ pub(in crate::export) fn emit_glyph_pdf_verbose_marked(
             if let Some(text) = actualtext_open {
                 super::text_replacement::opening(ops, text);
             }
-            ops.push_str("0 Tr\n");
+            match stroke_tr_ops(style) {
+                Some(stroke_ops) => ops.push_str(&stroke_ops),
+                None => ops.push_str("0 Tr\n"),
+            }
             ops.push_str(&format!("/F1 {} Tf\n", font_size(size.val())));
             ops.push_str(&format!("1 0 0 -1 0 0 Tm\n<{new_gid:04X}> Tj\n"));
             if actualtext_close {
@@ -1272,7 +1326,10 @@ pub(in crate::export) fn emit_glyph_pdf_verbose_marked(
             if let Some(text) = actualtext_open {
                 super::text_replacement::opening(ops, text);
             }
-            ops.push_str("0 Tr\n");
+            match stroke_tr_ops(style) {
+                Some(stroke_ops) => ops.push_str(&stroke_ops),
+                None => ops.push_str("0 Tr\n"),
+            }
             ops.push_str(&format!("/F{} {} Tf\n", fi + 1, font_size(size.val())));
             ops.push_str(&format!("1 0 0 -1 0 0 Tm\n<{new_gid:04X}> Tj\n"));
             if actualtext_close {

@@ -1,5 +1,5 @@
 # L0 — Infrastructure end-to-end test harness
-Hash do Código: 295e0e76
+Hash do Código: 74423041
 
 
 
@@ -399,3 +399,9 @@ Approved on 2026-12-03 (“Aprovo A”).
 **What must hold.** The test compiles the joined document and three documents with each span alone, collects the `BaseFont` names of each PDF, and asserts that the joined document embeds exactly the union of the three sets (two or three fonts), with no font named after the missing family. A missing family therefore adds only its fallback, whatever the installed fonts are.
 
 Approved on 2026-12-17 (“Sim, corrigir teste”): correction of a test that depended on the installed fonts; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Text stroke (2026-12-25)
+
+What must hold: text stroke is checked end to end in PDF for text, set rule, box, math and math bars; the two set-rule warning tests use `kerning` and `ligatures`.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/underline.md
-//! @prompt-hash 48ba3a82
+//! @prompt-hash a9ce6abb
 //! @layer L1
 //! @updated 2026-09-01
 //!
@@ -9,10 +9,10 @@
 use crate::compiler::layout::FontMetrics;
 use crate::entities::{
     elements::math_underline::{MathOverlineElem, MathUnderlineElem},
-    layout_types::{FrameItem, Point, Pt, TextStyle},
+    layout_types::{FrameItem, TextStyle},
 };
 
-use super::MathBox;
+use super::{math_rule, MathBox};
 
 /// Dispõe o body no estilo math corrente e acrescenta a regra inferior.
 pub(super) fn layout<M: FontMetrics>(
@@ -66,13 +66,7 @@ pub(super) fn layout<M: FontMetrics>(
         .unwrap_or(0.0);
     let line_width = (body.width - italics_correction).max(0.0);
     let line_y = body.descent + gap + thickness / 2.0;
-    body.items.push(FrameItem::Line {
-        start: Point { x: Pt(0.0), y: Pt(line_y) },
-        end: Point { x: Pt(line_width), y: Pt(line_y) },
-        thickness,
-        color: style.fill.clone(),
-        cap: crate::entities::geometry::LineCap::Butt,
-    });
+    body.items.push(math_rule(0.0, line_width, line_y, thickness, style));
     body.descent += gap + thickness + extra_descender;
     body
 }
@@ -100,13 +94,7 @@ pub(super) fn layout_overline<M: FontMetrics>(
         .val();
 
     let line_y = -(body.ascent + gap + thickness / 2.0);
-    body.items.push(FrameItem::Line {
-        start: Point { x: Pt(0.0), y: Pt(line_y) },
-        end: Point { x: Pt(body.width), y: Pt(line_y) },
-        thickness,
-        color: style.fill.clone(),
-        cap: crate::entities::geometry::LineCap::Butt,
-    });
+    body.items.push(math_rule(0.0, body.width, line_y, thickness, style));
     body.ascent += gap + thickness + extra_ascender;
     body
 }

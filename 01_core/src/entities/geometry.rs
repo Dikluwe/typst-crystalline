@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/geometry.md
-//! @prompt-hash 3f4d2e0d
+//! @prompt-hash dd70bc41
 //! @layer L1
 //! @updated 2026-04-20
 
@@ -111,6 +111,37 @@ impl Default for Stroke {
 }
 
 impl Stroke {
+    /// Completa os campos não declarados com os declarados num nível exterior
+    /// (`#[fold]` de `Stroke` no vanilla).
+    pub fn inherit_unspecified(&mut self, outer: &Stroke) {
+        let have = self.specified;
+        if !have.paint && outer.specified.paint {
+            self.paint = outer.paint.clone();
+            self.specified.paint = true;
+        }
+        if !have.thickness && outer.specified.thickness {
+            self.thickness = outer.thickness;
+            self.specified.thickness = true;
+        }
+        if !have.cap && outer.specified.cap {
+            self.cap = outer.cap;
+            self.specified.cap = true;
+        }
+        if !have.join && outer.specified.join {
+            self.join = outer.join;
+            self.specified.join = true;
+        }
+        if !have.dash && outer.specified.dash {
+            self.dash = outer.dash.clone();
+            self.dash_em = outer.dash_em.clone();
+            self.specified.dash = true;
+        }
+        if !have.miter_limit && outer.specified.miter_limit {
+            self.miter_limit = outer.miter_limit;
+            self.specified.miter_limit = true;
+        }
+    }
+
     /// O tracejado declarado: cada entrada `None` para `"dot"`, e a fase.
     pub fn declared_dash(&self) -> Option<(Vec<Option<Length>>, Length)> {
         let dash = self.dash.as_ref()?;

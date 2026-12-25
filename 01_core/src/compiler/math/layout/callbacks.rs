@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/callbacks.md
-//! @prompt-hash 95a209cd
+//! @prompt-hash fdad58ae
 //! @layer L1
 //! @updated 2026-08-31
 //!
@@ -130,7 +130,7 @@ fn requests_match(left: &MathCancelRequest, right: &MathCancelRequest) -> bool {
 }
 
 pub(super) fn snapshot_styles(chain: &StyleChain, style: &TextStyle) -> StyleChain {
-    chain.push(StyleDelta {
+    let chain = chain.push(StyleDelta {
         bold: Some(style.bold),
         bold_from_strong: None,
         italic: Some(style.italic),
@@ -155,7 +155,14 @@ pub(super) fn snapshot_styles(chain: &StyleChain, style: &TextStyle) -> StyleCha
         superscript_size: style.superscript_size,
         custom: Vec::new(),
         declared: Vec::new(),
-    })
+    });
+    match &style.stroke {
+        Some(stroke) => chain.push_custom(
+            "text.stroke",
+            crate::entities::value::Value::Stroke(stroke.clone()),
+        ),
+        None => chain,
+    }
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/style_chain.md
-//! @prompt-hash ded90e9f
+//! @prompt-hash 29fa01f3
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -840,6 +840,26 @@ impl StyleChain {
         None
     }
 
+    /// `text(stroke: ...)` (canal custom `"text.stroke"`): o nível interior
+    /// vence campo a campo e herda do exterior o que não declarou; `none`
+    /// interrompe a herança.
+    pub fn stroke(&self) -> Option<crate::entities::layout_types::TextStroke> {
+        let mut acc: Option<crate::entities::geometry::Stroke> = None;
+        let mut node = self.0.as_deref();
+        while let Some(n) = node {
+            match delta_custom(&n.delta, "text.stroke") {
+                Some(Value::Stroke(outer)) => match acc.as_mut() {
+                    Some(inner) => inner.inherit_unspecified(outer),
+                    None => acc = Some((**outer).clone()),
+                },
+                Some(Value::None) => break,
+                _ => {}
+            }
+            node = n.parent.as_deref();
+        }
+        acc.map(std::sync::Arc::new)
+    }
+
     /// **P836** — resolve `variations` dobrando todos os níveis da cadeia
     /// (canal custom `"text.variations"`, escrito pelo constructor
     /// `text(variations:)` e pela set rule `#set text(variations:)`).
@@ -910,6 +930,7 @@ impl From<&StyleChain> for TextStyle {
             semantic_emph: emph == Some(true),
             size: Pt(chain.size()),
             fill: chain.fill(),
+            stroke: chain.stroke(),
             heading_level: chain.heading_level(),
             // Passo 136 (Fase A — DEBT-52): propagação via
             // `StyleChain::resolve_*`. Inertes em layout até

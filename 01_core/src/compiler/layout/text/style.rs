@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/text/style.md
-//! @prompt-hash 130c50d4
+//! @prompt-hash 5fe38fc8
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -290,6 +290,7 @@ fn resolve_parts(
         semantic_emph: style.semantic_emph,
         size: style.size,
         fill: chain.fill().or_else(|| style.fill.clone()),
+        stroke: chain.stroke().or_else(|| style.stroke.clone()),
         heading_level: style.heading_level,
         // Top-wins: chain tipada (heading) vence; senão o ns (#set).
         weight: style.weight.or(ns_weight),

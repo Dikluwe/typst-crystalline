@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/constructor.md
-//! @prompt-hash a081f4f8
+//! @prompt-hash 068514f0
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -194,6 +194,10 @@ pub fn native_text(
             // Processados acima por busca tipada e sequência causal.
             continue;
         }
+        if key_str == "stroke" {
+            styles = styles.push_custom("text.stroke", text_stroke(value, span)?);
+            continue;
+        }
         if key_str == "variations" {
             crate::entities::font_variations::FontVariations::from_value(value, span)?;
             styles = styles.push_custom("text.variations", value.clone());
@@ -282,6 +286,15 @@ pub fn native_text(
     let styled =
         if styles.is_empty() { body } else { Content::styled(Box::new(body), styles) };
     Ok(Value::Content(styled))
+}
+
+/// Valor de `stroke` tal como segue no canal `"text.stroke"`: `none` remove o
+/// contorno, qualquer outra forma vira um `Stroke` com os campos declarados.
+pub(in crate::compiler) fn text_stroke(value: &Value, span: Span) -> SourceResult<Value> {
+    Ok(match value {
+        Value::None => Value::None,
+        other => Value::Stroke(std::sync::Arc::new(positional_stroke(other, span)?)),
+    })
 }
 
 pub(in crate::compiler) fn check_text_options(args: &Args) -> SourceResult<()> {

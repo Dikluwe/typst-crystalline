@@ -1,5 +1,5 @@
 # L0 — svg/geometry
-Hash do Código: 8c596e0c
+Hash do Código: 7cf2f1ab
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/text-gradient-paint.toml sha256:fa3c28e2415136777f2f215bb4e3e2cf8501a15ecb41b063d5368e232e7ccd4d
@@ -146,3 +146,9 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. Line stroke accepts Paint and uses the text gradient definition for its local space.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Text stroke (2026-12-25)
+
+What must hold: the stroke attribute writer is shared with the glyph writer.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
