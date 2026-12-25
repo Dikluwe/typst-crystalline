@@ -1,5 +1,5 @@
 # L0 — title
-Hash do Código: 02fd00e9
+Hash do Código: 6ca50d40
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/paragraph-hanging-indent.toml sha256:12bf17ff10c443c56512c508693160e37e80f6ee925c506912718231b39ced12
@@ -47,3 +47,31 @@ At baseline HEAD `63b7b96b99109b61655b373dc0d248beb7838f86`, the complete source
 ### Exclusive protocol responsibility
 
 Route this feature's actual source children through closed typed plan edges `TitleBody`, retaining their field/index and original source authority. Generated markers, punctuation and decorations remain explicitly unplanned; do not turn equal-looking generated content into source children. Preserve all existing geometry, style, hiding, count, spacing, diagnostics and restoration formulas. Hidden bodies retain causal admissions even though their paint is removed; no execution is introduced. Source-route coverage is checked independently from paint.
+
+## Title as a block — 2026-12-25
+
+### Measurement
+
+Pinned `typst-library/src/model/title.rs` sets on a title a size of `1.7em`,
+bold weight, block spacing `1.125em` above and `0.75em` below, and stickiness.
+This consumer replaced the text style by the default one, so the outer font,
+italic and fill were lost, and it added no block spacing. Three upstream sections
+differ only by this in a prototype.
+
+### Decided behavior
+
+A title is a block with `above: 1.125em` and `below: 0.75em` relative to the
+title size. Its text inherits the outer style and sets only bold and the size,
+which also reaches markup inside it through the style chain. This supersedes the
+default-field initialization of the ownership contract above. The body keeps the
+`TitleBody` plan edge. Stickiness and `set block` rules on a title stay open.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of style and geometry, without a protected contract or pipeline phase
+change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).
+
+**After.** Base `d1128e8546`, both packages of this round together, binary
+`b5a1c02af22b…` against `c861aa3d19db…`, 3829 upstream sections:
+`title-with-body`, `title-with-body-auto` and `title-show-set` now match and none
+changes to a worse class.
