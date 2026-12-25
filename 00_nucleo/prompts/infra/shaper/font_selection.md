@@ -1,5 +1,5 @@
 # L0 — infra/shaper/font_selection
-Hash do Código: 6b7a0329
+Hash do Código: 0218b6bc
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/bidi-visual-identity.toml sha256:b234a166cefeba71803da8bcc3cb5e3daf4d7bed8313f5883bcc7bf12bf95f15
@@ -219,3 +219,30 @@ The test doubles of this owner follow the new `FileError::NotFound(path)` and ke
 **What must hold.** With `TextStyle::no_fallback`, `primary_candidates` uses only the families of the font list, and `CandidateSet` does not search the font book for a character the candidates do not cover. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
 
 Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Unresolved families use the common chain first — 2026-12-25
+
+**Measurement** (base `a3b3a1d923`). `#text(font: "No Such Family")[Hello]`
+draws Libertinus Serif in vanilla (`typst-library/src/text/mod.rs`,
+`families()`: the declared families, then Libertinus Serif and the emoji
+families) and drew DejaVu Sans here, because the class catalog was consulted
+before the common chain. The advances differ, so lines and pages differ.
+
+**Decided behavior.** Declared families, then the common text chain. The class
+catalog of `00_nucleo/prompts/infra/fallback_fonts.md` is a recovery step only,
+reached when neither resolves a readable face. Measurement and shaping follow
+the same order. This supersedes the earlier statements that the class catalog
+precedes the common list. In math mode the additional chain applies only when a
+declared family resolved.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of the face used for unresolved families, without a protected
+contract or pipeline phase change; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+**After.** Base `a3b3a1d923` plus this change, binary SHA-256 `5c0b39d5d71c…`,
+upstream suite on 2026-12-25 against the same-base binary: 14 more sections
+match, 2 more are near, 2 differ less. One section, `eval-in-show-rule`, moves
+from near to visual: its emoji-only line takes the height of the primary face
+instead of the emoji face, a difference present on the base
+(`A / 🌊 / B` gives the same page height before and after, 2.7 pt short of
+vanilla) that the DejaVu face used to offset.

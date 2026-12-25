@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/shaper/font_selection.md
-//! @prompt-hash 86b2299d
+//! @prompt-hash a5c592fe
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -49,6 +49,36 @@ pub(super) fn primary_candidates(
     }
     let mut primary =
         resolve_candidates(world, font_list, variant, face_cache).unwrap_or_default();
+    // Language mode selects the fallback chain; a MATH table is only capability.
+    if math && !primary.is_empty() {
+        for family in math_fallback_font_list() {
+            let math_font_list = FontList::single(ecow::EcoString::from(*family));
+            if let Some(cands) =
+                resolve_candidates(world, &math_font_list, variant, face_cache)
+            {
+                for cand in cands {
+                    if !primary.iter().any(|p| p.slot_idx == cand.slot_idx) {
+                        primary.push(cand);
+                    }
+                }
+            }
+        }
+    }
+
+    // Cadeia textual declarativa do vanilla: famílias escolhidas primeiro,
+    // depois fallback comum, só então busca global por cobertura.
+    for family in text_fallback_font_list() {
+        let list = FontList::single(ecow::EcoString::from(*family));
+        if let Some(candidates) = resolve_candidates(world, &list, variant, face_cache) {
+            for candidate in candidates {
+                if !primary.iter().any(|item| item.slot_idx == candidate.slot_idx) {
+                    primary.push(candidate);
+                }
+            }
+        }
+    }
+
+    // Class recovery only for worlds without the common chain.
     if primary.is_empty() {
         let first_family = font_list
             .as_slice()
@@ -64,35 +94,6 @@ pub(super) fn primary_candidates(
                 if !cands.is_empty() {
                     primary = cands;
                     break;
-                }
-            }
-        }
-    } else {
-        // Language mode selects the fallback chain; a MATH table is only capability.
-        if math {
-            for family in math_fallback_font_list() {
-                let math_font_list = FontList::single(ecow::EcoString::from(*family));
-                if let Some(cands) =
-                    resolve_candidates(world, &math_font_list, variant, face_cache)
-                {
-                    for cand in cands {
-                        if !primary.iter().any(|p| p.slot_idx == cand.slot_idx) {
-                            primary.push(cand);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Cadeia textual declarativa do vanilla: famílias escolhidas primeiro,
-    // depois fallback comum, só então busca global por cobertura.
-    for family in text_fallback_font_list() {
-        let list = FontList::single(ecow::EcoString::from(*family));
-        if let Some(candidates) = resolve_candidates(world, &list, variant, face_cache) {
-            for candidate in candidates {
-                if !primary.iter().any(|item| item.slot_idx == candidate.slot_idx) {
-                    primary.push(candidate);
                 }
             }
         }
@@ -147,7 +148,7 @@ pub(super) fn first_candidate(
             .and_then(|f| f.name.as_str())
             .unwrap_or("");
         for family in
-            fallback_font_list_for(first).iter().chain(text_fallback_font_list())
+            text_fallback_font_list().iter().chain(fallback_font_list_for(first))
         {
             if let Some(candidate) =
                 acquire(&typst_core::entities::font_list::FontNamePattern::Literal(
@@ -744,6 +745,32 @@ mod primary_chain_reuse_tests {
         let math = resolve(&world, &mut cache, &families, &variant, true);
         assert!(math.iter().any(|(slot, _)| *slot == 4));
         assert_eq!(resolve(&world, &mut cache, &families, &variant, false), plain);
+    }
+
+    #[test]
+    fn an_unknown_family_uses_the_common_text_chain_without_a_class_guess() {
+        let mut world = world(false);
+        let mut book = FontBook::new();
+        for (index, info) in world.book.infos().iter().enumerate() {
+            let mut info = info.clone();
+            if index == 3 {
+                info.family = "Libertinus Serif".into();
+            }
+            if index == 0 {
+                info.family = "DejaVu Sans".into();
+            }
+            book.push(info);
+        }
+        world.book = book;
+        let variant = FontVariant::default();
+        for name in ["No Such Family", "No Such Serif Family"] {
+            let mut cache = FaceCache::new();
+            let chain = resolve(&world, &mut cache, &list(&[name]), &variant, false);
+            assert_eq!(chain.first().map(|(slot, _)| *slot), Some(3), "{name}");
+            assert!(chain.iter().all(|(slot, _)| *slot != 0), "{name}");
+            let first = first_candidate(&world, &list(&[name]), &variant, &mut cache);
+            assert_eq!(first.map(|c| c.slot_idx), Some(3), "{name}");
+        }
     }
 
     #[test]

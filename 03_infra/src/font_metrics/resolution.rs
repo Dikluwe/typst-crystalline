@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/font_metrics/resolution.md
-//! @prompt-hash e02bd02e
+//! @prompt-hash 81b63eaa
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -80,7 +80,7 @@ impl FallbackFontMetrics<'_> {
                 .and_then(|f| f.name.as_str())
                 .unwrap_or("");
             for family in
-                fallback_font_list_for(first).iter().chain(text_fallback_font_list())
+                text_fallback_font_list().iter().chain(fallback_font_list_for(first))
             {
                 if let Some(candidate) =
                     acquire(&FontNamePattern::Literal((*family).into()))
@@ -164,25 +164,6 @@ impl FallbackFontMetrics<'_> {
             }
         }
 
-        if primary.is_empty() {
-            let fallback_list = fallback_font_list_for(first_family.unwrap_or(""));
-            for family in fallback_list {
-                let pattern = FontNamePattern::Literal(ecow::EcoString::from(*family));
-                let Some(idx) = self.world.select_font(&pattern, &variant) else {
-                    continue;
-                };
-                let Some(cached) = self.cached_face(idx) else {
-                    complete = false;
-                    continue;
-                };
-                primary.push(FontCandidate {
-                    slot_idx: idx,
-                    units_per_em: cached.face().units_per_em().max(1),
-                });
-                break;
-            }
-        }
-
         // Mesma cadeia textual explícita consultada pelo shaper, antes do
         // fallback global. Preservar a prioridade das famílias declaradas.
         for family in text_fallback_font_list() {
@@ -201,6 +182,26 @@ impl FallbackFontMetrics<'_> {
                 slot_idx: idx,
                 units_per_em: cached.face().units_per_em().max(1),
             });
+        }
+
+        // Class recovery only for worlds without the common chain.
+        if primary.is_empty() {
+            let fallback_list = fallback_font_list_for(first_family.unwrap_or(""));
+            for family in fallback_list {
+                let pattern = FontNamePattern::Literal(ecow::EcoString::from(*family));
+                let Some(idx) = self.world.select_font(&pattern, &variant) else {
+                    continue;
+                };
+                let Some(cached) = self.cached_face(idx) else {
+                    complete = false;
+                    continue;
+                };
+                primary.push(FontCandidate {
+                    slot_idx: idx,
+                    units_per_em: cached.face().units_per_em().max(1),
+                });
+                break;
+            }
         }
 
         if complete && !primary.is_empty() {

@@ -1,5 +1,5 @@
 # L0 — infra/font_metrics/resolution
-Hash do Código: 6b76fb28
+Hash do Código: eadf7e28
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/fallback-selection.toml sha256:934979e5e3d19d62b8dff899dcc462783b0522bf8bbde4c2bdbd1385e4c7f949
@@ -224,3 +224,22 @@ The test doubles of this owner follow the new `FileError::NotFound(path)` and ke
 **What must hold.** With `TextStyle::no_fallback`, primary resolution uses only the families of `font`, without the result cache, the class fallback, the text fallback list or the math fallback list. Limit: the coverage search for a character those families do not cover is unchanged, so such a character may be measured in another font while shaping draws it missing. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
 
 Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Unresolved families use the common chain first — 2026-12-25
+
+**Measurement** (base `a3b3a1d923`). `#text(font: "No Such Family")[Hello]`
+draws Libertinus Serif in vanilla (`typst-library/src/text/mod.rs`,
+`families()`: the declared families, then Libertinus Serif and the emoji
+families) and drew DejaVu Sans here, because the class catalog was consulted
+before the common chain. The advances differ, so lines and pages differ.
+
+**Decided behavior.** Declared families, then the common text chain. The class
+catalog of `00_nucleo/prompts/infra/fallback_fonts.md` is a recovery step only,
+reached when neither resolves a readable face. Measurement and shaping follow
+the same order. This supersedes the earlier statements that the class catalog
+precedes the common list. In math mode the additional chain applies only when a
+declared family resolved.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of the face used for unresolved families, without a protected
+contract or pipeline phase change; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

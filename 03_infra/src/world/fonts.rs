@@ -475,6 +475,41 @@ mod selective_font_foundation_tests {
         assert_eq!(calls.load(Ordering::SeqCst), 1);
     }
     #[test]
+    fn an_unknown_family_falls_back_to_the_default_text_face() {
+        use typst_core::compiler::layout::FontMetrics;
+        use typst_core::entities::{
+            font_list::FontList,
+            layout_types::{Pt, TextStyle},
+        };
+        let (world, _) = observed();
+        let metrics = crate::font_metrics::FallbackFontMetrics::new(&world);
+        let advance = |family: &str| {
+            let mut style = TextStyle::regular(Pt(11.0));
+            style.font = Some(FontList::single(family.into()));
+            metrics.advance_shaped("Hamburgefonstiv", style.size, &style).unwrap()
+        };
+        let default = advance("Libertinus Serif");
+        assert_eq!(advance("No Such Family"), default);
+        assert_eq!(advance("No Such Serif Family"), default);
+    }
+
+    #[test]
+    fn an_unknown_family_is_drawn_with_the_default_text_face() {
+        let text = "#set text(font: \"No Such Family\")\nAlpha";
+        let (world, _) = observed_source(text);
+        let source = world.source(world.main()).unwrap();
+        let (result, _) = crate::pipeline::compile_to_pdf_bytes(
+            &world,
+            &source,
+            crate::export::StreamMode::Verbose,
+            crate::export::PdfTags::Disabled,
+        );
+        let pdf = String::from_utf8_lossy(&result.unwrap()).into_owned();
+        assert!(pdf.contains("LibertinusSerif"));
+        assert!(!pdf.contains("DejaVu"));
+    }
+
+    #[test]
     fn control_primary_measurement_does_not_require_control_cmap() {
         use typst_core::compiler::layout::FontMetrics;
         use typst_core::entities::{
