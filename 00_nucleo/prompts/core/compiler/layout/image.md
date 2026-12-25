@@ -1,5 +1,5 @@
 # L0 — image
-Hash do Código: ce855e58
+Hash do Código: 96eefea9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -210,3 +210,27 @@ Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of lay
 **What must hold.** The warnings of SVG preparation enter `layout_warnings` as warning diagnostics with a detached span, as the pipeline built them before. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
 
 Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Relative sizes — 2026-12-25
+
+### Measurement
+
+Pinned `typst-layout/src/image.rs` sizes an image inside the region given by its
+declared width and height, relative values included. This consumer read only
+fixed values, so `width: 50%` or `width: 100%` drew the natural size.
+
+### Decided behavior
+
+A ratio or relative width is resolved against the available width and a ratio or
+relative height against the region height, before the existing override and fit
+rules. Against an unbounded extent the value is ignored as before. This
+supersedes the fixed-value projection of the contract above.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of geometry, without a protected contract or pipeline phase change;
+reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).
+
+**After.** Base `caa872db6b`, both packages of this round together, binary
+`cbbd9f39c93b…` against `7015247d3beb…`, 3829 upstream sections: no section changes to a worse
+class; no section depends on this correction alone to match.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/image.md
-//! @prompt-hash 38d86661
+//! @prompt-hash 00a6becd
 //! @layer L1
 //! @updated 2026-09-27
 
@@ -190,6 +190,15 @@ fn extract_pt(val: &Value) -> Option<f64> {
     }
 }
 
+fn resolve_extent(value: Option<&Value>, full: f64, font: f64) -> Option<Value> {
+    let (ratio, fixed) = match value {
+        Some(Value::Ratio(ratio)) => (ratio.0, 0.0),
+        Some(Value::Relative(relative)) => (relative.rel, relative.abs.resolve_pt(font)),
+        other => return other.cloned(),
+    };
+    full.is_finite().then(|| Value::Float(ratio * full + fixed))
+}
+
 fn block_margin<M: FontMetrics, S: ImageSizer>(
     layouter: &Layouter<M, S>,
     edge: &str,
@@ -238,6 +247,13 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         layouter.regions.current.cursor_y += top;
         layouter.initial_baseline_pending = false;
     }
+    let font = layouter.style.size.val();
+    let width = resolve_extent(e.width.as_deref(), layouter.available_width(), font);
+    let height = resolve_extent(
+        e.height.as_deref(),
+        super::shape::relative_height(layouter),
+        font,
+    );
     let (render_data, dims) = if let Some(source) = &e.svg {
         match layouter.sizer.prepare_svg(
             &e.data.0,
@@ -257,8 +273,8 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
                 let natural_w = prepared.width_px * 0.75;
                 let natural_h = prepared.height_px * 0.75;
                 let aspect = natural_w / natural_h;
-                let rw = e.width.as_deref().and_then(extract_pt);
-                let rh = e.height.as_deref().and_then(extract_pt);
+                let rw = width.as_ref().and_then(extract_pt);
+                let rh = height.as_ref().and_then(extract_pt);
                 let (w, h, tw, th) = match (rw, rh) {
                     (Some(w), Some(h)) => {
                         let (iw, ih) = apply_fit(w, h, aspect, &e.fit);
@@ -301,16 +317,16 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             Arc::clone(&e.data.0),
             calculate_dimensions(
                 &e.data.0,
-                e.width.as_deref(),
-                e.height.as_deref(),
+                width.as_ref(),
+                height.as_ref(),
                 &e.fit,
                 &layouter.sizer,
             ),
         )
     };
 
-    let natural = e.width.as_deref().and_then(extract_pt).is_none()
-        && e.height.as_deref().and_then(extract_pt).is_none();
+    let natural = width.as_ref().and_then(extract_pt).is_none()
+        && height.as_ref().and_then(extract_pt).is_none();
     let dims = bounded_natural_size(dims, natural, layouter.available_width());
 
     // P771 — altura que conta para overflow de página e avanço de cursor:
@@ -1130,5 +1146,51 @@ mod layout_feature_parity_tests {
         assert_eq!(sized.width_pt, 400.0);
         let unbounded = bounded_natural_size(dims(400.0, 200.0), true, f64::INFINITY);
         assert_eq!(unbounded.width_pt, 400.0);
+    }
+}
+
+#[cfg(test)]
+mod relative_size_tests {
+    use crate::entities::content::{Content, SetPageDelta};
+    use crate::entities::layout_types::{
+        FrameItem, PageDimension, PageMarginSpec, Ratio,
+    };
+    use crate::entities::ptr_eq_arc::PtrEqArc;
+    use crate::entities::value::Value;
+    use std::sync::Arc;
+
+    fn image_extent(width: Option<Value>, height: Option<Value>) -> (f64, f64) {
+        let doc = super::super::layout(&Content::sequence(vec![
+            Content::SetPage(Arc::new(SetPageDelta {
+                width: Some(PageDimension::Length(220.0)),
+                height: Some(PageDimension::Length(420.0)),
+                margin: Some(PageMarginSpec::uniform(10.0)),
+                ..SetPageDelta::default()
+            })),
+            Content::image(
+                "x",
+                PtrEqArc(Arc::new(vec![1, 2, 3])),
+                width.map(Box::new),
+                height.map(Box::new),
+                "cover",
+            ),
+        ]));
+        super::super::tests::frame_items_recursive(&doc.pages[0].items)
+            .into_iter()
+            .find_map(|item| match item {
+                FrameItem::Image { width, height, .. } => Some((width.0, height.0)),
+                _other => None,
+            })
+            .expect("image")
+    }
+
+    #[test]
+    fn a_relative_width_is_resolved_against_the_region() {
+        assert_eq!(image_extent(Some(Value::Ratio(Ratio(0.25))), None), (50.0, 50.0));
+    }
+
+    #[test]
+    fn a_relative_height_is_resolved_against_the_region() {
+        assert_eq!(image_extent(None, Some(Value::Ratio(Ratio(0.125)))), (50.0, 50.0));
     }
 }
