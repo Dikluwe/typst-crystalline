@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/transform.md
-//! @prompt-hash 6c8c85b1
+//! @prompt-hash aa185b94
 //! @layer L1
 //! @updated 2026-08-20
 //!
@@ -661,18 +661,21 @@ fn compose_native_body<M: FontMetrics, S: ImageSizer>(
     height: Option<f64>,
     planned: Option<super::page_running_requests::Cursor>,
 ) -> NativeBody {
-    let (body_h, items, deco, align_x, align_y) = l.layout_sub_frame_planned(
-        content,
-        SubLayoutRegion {
-            origin_x: 0.0,
-            width,
-            height,
-            align_rtl: false,
-            unconstrained_height: height.is_none(),
-        },
-        true,
-        planned,
-    );
+    let region = SubLayoutRegion {
+        origin_x: 0.0,
+        width,
+        height,
+        align_rtl: false,
+        unconstrained_height: height.is_none(),
+    };
+    let (body_h, items, deco, align_x, align_y) =
+        // A block equation is measured by its own width, not by where the
+        // region would centre it.
+        if super::placement::holds_block_equation(content) {
+            l.layout_box_child(content, region, planned, true)
+        } else {
+            l.layout_sub_frame_planned(content, region, true, planned)
+        };
     let width = l.last_sub_frame_flow_width.min(width);
     let height = body_h.max(l.last_sub_frame_bottom.unwrap_or(0.0));
     let baseline = if l.last_sub_frame_inline_extents.0 > 0.0 {

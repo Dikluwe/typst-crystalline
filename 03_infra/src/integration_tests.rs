@@ -6736,3 +6736,61 @@ mod aligned_block_equation_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod shape_around_block_equation_tests {
+    use crate::world::SystemWorld;
+    use typst_core::contracts::world::World;
+    use typst_core::entities::layout_types::FrameItem;
+
+    /// Width of the outermost shape of the laid out document.
+    fn shape_width(src: &str) -> f64 {
+        let dir = std::env::temp_dir().join(format!(
+            "shape-equation-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = format!("#set page(width: 160pt, margin: 10pt)\n{src}");
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world = SystemWorld::new(&dir, "main.typ").unwrap();
+        let source = world.source(world.main()).unwrap();
+        let (module, _) = crate::pipeline::eval_to_module_with_sink(&world, &source);
+        let module = module.unwrap();
+        let doc = typst_core::compiler::layout::layout(module.content().unwrap());
+        let widths: Vec<f64> = doc
+            .pages
+            .iter()
+            .flat_map(|page| &page.items)
+            .filter_map(|item| match item {
+                FrameItem::Shape { width, .. } => Some(*width),
+                FrameItem::Text { .. }
+                | FrameItem::TextShaped { .. }
+                | FrameItem::TextSeparator { .. }
+                | FrameItem::TextReplacement { .. }
+                | FrameItem::Semantic { .. }
+                | FrameItem::Link { .. }
+                | FrameItem::Group { .. }
+                | FrameItem::Line { .. }
+                | FrameItem::Glyph { .. }
+                | FrameItem::Image { .. } => None,
+            })
+            .collect();
+        widths[0]
+    }
+
+    #[test]
+    fn a_shape_fits_the_block_equation_it_holds() {
+        for shape in ["rect", "square", "circle", "ellipse"] {
+            let block = shape_width(&format!("#{shape}($ b $)"));
+            let inline = shape_width(&format!("#{shape}($b$)"));
+            assert!((block - inline).abs() < 0.01, "{shape}: {block} != {inline}");
+        }
+    }
+
+    #[test]
+    fn a_numbered_equation_still_fills_the_shape() {
+        let width = shape_width("#set math.equation(numbering: \"(1)\")\n#rect($ b $)");
+        assert!((width - 140.0).abs() < 0.01, "{width}");
+    }
+}

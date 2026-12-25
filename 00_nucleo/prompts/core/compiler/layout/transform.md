@@ -1,5 +1,5 @@
 # L0 — transform
-Hash do Código: c728c52b
+Hash do Código: 5d2e2f93
 
 
 **Layer:** L1
@@ -183,3 +183,25 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): `scale` with both factors `auto` is `TransformBothAuto`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Natural width of a body with a block equation (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `d1128e8546` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), on a 160pt page with 10pt text.
+`#rect($ b $)` is 78pt wide against 16pt in vanilla, and `square`, `circle`
+and `ellipse` grow with it; a numbered equation gives 78pt where vanilla fills
+the 140pt region. The body is measured with the equation centred in the region,
+so its width reaches the centred right edge. Vanilla sizes an auto shape by the
+body's own frame (`typst-layout/src/shapes.rs:503-540`).
+
+**Classification.** Language: what the document shows (ADR-0107). Parity
+correction, continuous flow (ADR-0127).
+
+**What must hold.** A native body with a block equation among its flow parts is
+measured and composed at its natural width, so the shape around it fits the
+equation; a numbered equation still takes the whole region.
+
+**Limits.** A block equation under `align` inside an auto shape still takes the
+whole region. `quote`, `figure` and the spacing of `pad` are not covered.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
