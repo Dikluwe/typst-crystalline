@@ -1,5 +1,5 @@
 # L0 — state object and methods
-Hash do Código: 78cd7d97
+Hash do Código: 9707367a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/state/language-semantics.toml sha256:58a1e343cd346a842c0e0a2760c8b7438e89054b228d00a1b4972019320996e5
@@ -47,3 +47,15 @@ sign U+2212, drops a zero fraction of a float and shows infinity as `∞`
 context output and for markup interpolation. `repr` and `str` are unchanged.
 
 Prepared on 2026-12-24 after the request (“Sim, os dois”): vanilla-parity correction of displayed text, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## State and context display of values — 2026-12-25
+
+`value_to_content` kept its own partition, which showed several families as
+Text or as nothing. It now shows a value as the markup adapter does, so context,
+counter, state and numbering results match markup insertion. Int, Float and
+Decimal keep their minus sign. Module shows nothing, as before.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of how values are shown, without a new public signature or pipeline
+phase change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/markup_stream.md
-//! @prompt-hash 024f8a2b
+//! @prompt-hash bf689041
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -230,8 +230,10 @@ fn eval_markup_in_scope(
                             engine,
                         )?;
                     } else {
-                        let raw_display =
-                            matches!(value, Value::Bool(_) | Value::Length(_));
+                        let own_content = matches!(
+                            value,
+                            Value::Content(..) | Value::LocatedContent(..)
+                        );
                         let display = match value {
                             Value::None => (!matches!(
                                 child.kind(),
@@ -292,11 +294,12 @@ fn eval_markup_in_scope(
                             } else {
                                 content
                             };
-                            let content = if raw_display {
-                                rules::intercept_content(content, ctx, engine)?
-                            } else {
-                                content
-                            };
+                            let content =
+                                if !own_content && matches!(content, Content::Raw(_)) {
+                                    rules::intercept_content(content, ctx, engine)?
+                                } else {
+                                    content
+                                };
                             let content =
                                 crate::compiler::realize::capture_table_insertion(
                                     content, ctx, engine,
@@ -713,7 +716,7 @@ fn append_markup_sequence(
 
 /// Display a value at markup, lexical code-tail and math insertion boundaries.
 /// Markup handles its own None/Label semantics before this shared adapter.
-/// Residual repr presentation is explicit pending rich-value display completion.
+/// A value without its own presentation is shown as inline `typc` code.
 pub(crate) fn value_to_display_content(value: Value) -> Option<Content> {
     match value {
         Value::Content(content) => Some(content),
@@ -753,10 +756,12 @@ pub(crate) fn value_to_display_content(value: Value) -> Option<Content> {
         Value::Decimal(value) => Some(Content::Text(
             crate::compiler::stdlib::state::display_decimal(&value).into(),
         )),
-        // Preserve this bounded legacy path; it does not certify rich display parity.
+        module @ Value::Module(..) => {
+            let text = crate::compiler::eval::repr::repr_value(&module);
+            (!text.is_empty()).then(|| Content::Text(text.into()))
+        }
         other @ (Value::Array(..)
         | Value::Dict(..)
-        | Value::Module(..)
         | Value::Datetime(..)
         | Value::Func(..)
         | Value::Relative(..)
@@ -780,11 +785,8 @@ pub(crate) fn value_to_display_content(value: Value) -> Option<Content> {
         | Value::Type(..)
         | Value::SpotColorant(..)) => {
             let text = crate::compiler::eval::repr::repr_value(&other);
-            if text.is_empty() {
-                None
-            } else {
-                Some(Content::Text(text.into()))
-            }
+            (!text.is_empty())
+                .then(|| Content::raw(text.as_str(), Some("typc".into()), false))
         }
     }
 }
@@ -1073,6 +1075,35 @@ mod v16_c_display_tests {
         assert_eq!(shown(Value::Float(-1.5)), "\u{2212}1.5");
         let decimal = crate::entities::decimal::Decimal::from_str("-2.5").unwrap();
         assert_eq!(shown(Value::Decimal(decimal)), "\u{2212}2.5");
+    }
+
+    #[test]
+    fn displayed_values_other_than_text_are_inline_typc_raw() {
+        for (value, expected) in [
+            (Value::Array(vec![Value::Int(1), Value::Int(2)]), "(1, 2)"),
+            (Value::Type(crate::entities::value::Type::Int), "int"),
+            (Value::Fraction(2.0), "2fr"),
+        ] {
+            let displayed = value_to_display_content(value).unwrap();
+            let Content::Raw(raw) = displayed else {
+                panic!("expected inline code: {displayed:?}")
+            };
+            assert_eq!(raw.text, expected);
+            assert_eq!(raw.lang.as_deref(), Some("typc"));
+            assert!(!raw.block);
+        }
+    }
+
+    #[test]
+    fn raw_show_rule_applies_to_a_displayed_array() {
+        let content = inserted("#show raw: it => [shown]\n#let result = [#(1, 2)]");
+        let mut raws = 0;
+        content.visit_content_static(&mut |node| {
+            raws += usize::from(matches!(node, Content::Raw(_)));
+            true
+        });
+        assert!(content.plain_text().contains("shown"), "{content:?}");
+        assert!(raws <= 1);
     }
 
     #[test]

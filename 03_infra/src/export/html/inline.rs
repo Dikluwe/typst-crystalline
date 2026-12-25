@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/html/inline.md
-//! @prompt-hash c5835d99
+//! @prompt-hash 59f1c90c
 //! @layer L3
 //! @updated 2026-10-07
 
@@ -98,13 +98,11 @@ pub(super) fn inline_with_context(
             {
                 context.observe_text(&atom.text);
                 format!("<code data-lang=\"typc\"><span style=\"color: #d73948\">{}</span></code>",escape_text(&atom.text,mode))
-            } else if !atom.block && atom.lang.as_deref() == Some("typc") {
-                let tokens = numeric_typc_tokens(&atom.text).ok_or_else(|| {
-                    SourceDiagnostic::error(
-                        Span::detached(),
-                        Message::plain(MessageKey::HtmlExportUnsupportedContent),
-                    )
-                })?;
+            } else if let Some(tokens) = (!atom.block
+                && atom.lang.as_deref() == Some("typc"))
+            .then(|| numeric_typc_tokens(&atom.text))
+            .flatten()
+            {
                 let mut code = String::from("<code data-lang=\"typc\">");
                 for (kind, token) in tokens {
                     context.observe_text(token);
@@ -128,6 +126,12 @@ pub(super) fn inline_with_context(
                 }
                 code.push_str("</code>");
                 code
+            } else if !atom.block && atom.lang.as_deref() == Some("typc") {
+                context.observe_text(&atom.text);
+                format!(
+                    "<code data-lang=\"typc\">{}</code>",
+                    escape_text(&atom.text, mode)
+                )
             } else {
                 return Err(SourceDiagnostic::error(
                     Span::detached(),
@@ -280,6 +284,19 @@ pub(super) fn inline_with_context(
 #[cfg(test)]
 mod remaining_typc_length_tests {
     use super::*;
+    #[test]
+    fn any_other_inline_typc_is_escaped_code() {
+        let html = inline(
+            &Content::raw("(\"<\",)", Some("typc".into()), false),
+            HtmlSerializationMode::Vanilla,
+            None,
+            &typst_core::entities::style_chain::StyleChain::default_chain(),
+        )
+        .unwrap();
+        assert!(html.starts_with("<code data-lang=\"typc\">("), "{html}");
+        assert!(html.contains("&lt;") && !html.contains("<span"), "{html}");
+    }
+
     #[test]
     fn remaining_typc_numeric_html_retains_code_and_palette() {
         for (text, expected) in [

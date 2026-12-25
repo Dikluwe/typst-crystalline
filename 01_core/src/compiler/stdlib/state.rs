@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/state.md
-//! @prompt-hash 0490f8db
+//! @prompt-hash 2951f105
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -192,71 +192,11 @@ pub fn state_final(
 
 /// Converte um `Value` resolvido em `Content` para display.
 pub fn value_to_content(value: &Value) -> Content {
-    match value {
-        Value::Content(c) => c.clone(),
-        Value::LocatedContent(c, _) => c.content().clone(),
-        Value::Str(s) => Content::text(s.clone()),
-        Value::Int(i) => Content::text(display_int(*i)),
-        Value::Float(f) => Content::text(display_float(*f)),
-        Value::Bool(b) => Content::text(b.to_string()),
-        // **P821** (colateral do achado #8 de P810) — display de um tipo é o
-        // seu nome curto (medido no vanilla: `#context type(1)` → "int",
-        // `#context type("abc")` → "str"). Antes caía no braço `_` → Empty.
-        Value::Type(t) => Content::text(t.name().to_string()),
-        // **P842** (achado #35 de P831) — tipos numéricos/geométricos com o
-        // display já usado em `repr` (para unidades coincide com o display
-        // vanilla). Medido nos dois binários (`temp/p842/l4_ctx_*.typ`):
-        // `#context (10pt)` → "10pt", `(50%)` → "50%", `(30% + 1em)` →
-        // "30% + 1em", `(45deg)` → "45deg", `(2fr)` → "2fr". Pré-P842
-        // caíam no braço `_` → `Content::Empty` (página vazia).
-        Value::Length(_)
-        | Value::Ratio(_)
-        | Value::Relative(_)
-        | Value::Angle(_)
-        | Value::Fraction(_) => {
-            Content::text(crate::compiler::eval::repr::repr_value(value))
-        }
-        // **P844** (achado #51 de P831) — display de array dentro de
-        // `#context` é o repr (`(3,)`, `(1, 2)`), medido no vanilla
-        // 0.15.0 (`temp/p844/a5_context_array.typ`). Reusa a rotina de
-        // repr já corrigida em P801 para o caminho directo. Antes:
-        // join próprio com `.` (só Int/Str, resto → "").
-        Value::Array(_) => Content::text(crate::compiler::eval::repr::repr_value(value)),
-        // **P886** (achado 2 de P885) — `#context measure[...]` rendia
-        // página vazia: `measure()` (P712) devolve `Value::Dict`, que caía
-        // aqui. Medido no vanilla (`vanilla-07-context.pdf`, P872):
-        // `(width: 42.85pt, height: 7.24pt)`. Mesmo padrão do braço
-        // `Array` acima — reusa `repr_value`, já produz esse formato.
-        Value::Dict(_) => Content::text(crate::compiler::eval::repr::repr_value(value)),
-        // intencional: funções, módulos, estilos e metadados não produzem conteúdo visual em state display
-        Value::None
-        | Value::Module(_)
-        | Value::Datetime(_)
-        | Value::Func(_)
-        | Value::Auto
-        | Value::Color(_)
-        | Value::Stroke(_)
-        | Value::Align(_)
-        | Value::Location(_)
-        | Value::Gradient(_)
-        | Value::Regex(_)
-        | Value::Tiling(_)
-        | Value::Bytes(_)
-        | Value::Decimal(_)
-        | Value::Duration(_)
-        | Value::Version(_)
-        | Value::Selector(_)
-        | Value::Symbol(_)
-        | Value::Args(_)
-        | Value::State(_)
-        | Value::Counter(_)
-        | Value::Label(_)
-        | Value::Dir(_)
-        | Value::Path(_)
-        // P1473 — `color.spot(...)`, sem display de contexto próprio nesta
-        // fatia (mesmo scope-out já vigente para `Value::Color`).
-        | Value::SpotColorant(_) => Content::Empty,
+    if matches!(value, Value::Module(_)) {
+        return Content::Empty;
     }
+    crate::compiler::eval::value_to_display_content(value.clone())
+        .unwrap_or(Content::Empty)
 }
 
 /// The text a number shows as content, with the minus sign.
@@ -559,6 +499,12 @@ mod tests {
         assert_eq!(shown(Value::Float(-0.0)), "0");
         assert_eq!(shown(Value::Float(f64::NEG_INFINITY)), "\u{2212}\u{221e}");
         assert_eq!(shown(Value::Float(f64::NAN)), "NaN");
+    }
+
+    #[test]
+    fn state_display_shows_an_array_as_inline_code() {
+        let shown = value_to_content(&Value::Array(vec![Value::Int(3)]));
+        assert!(matches!(shown, Content::Raw(_)), "{shown:?}");
     }
 
     #[test]

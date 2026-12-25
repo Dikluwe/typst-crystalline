@@ -1,5 +1,5 @@
 # L0 — html/inline
-Hash do Código: dfe8f72b
+Hash do Código: a1a02068
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -207,3 +207,16 @@ build, strict Clippy/rustdoc, reverse lineage and complete unsuppressed Tekt.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The HTML inline export errors are keyed: `HtmlVoidElementsNoChildren` (vanilla), `HtmlExportUnsupportedContent` and `HtmlFrameMustBeResolved` (Crystalline-only). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Any inline typc code — 2026-12-25
+
+Values shown in markup are inline `typc` Raw. The serializer refused every such
+text outside Auto, Bool and numeric expressions. Any other inline `typc` Raw is
+now written as `code` with `data-lang="typc"` and escaped text, without colour
+spans; vanilla colours its tokens, which stays outside this slice. Block Raw and
+other languages keep the unsupported-content error.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of how values are shown, without a new public signature or pipeline
+phase change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/markup_stream
-Hash do Código: f6852e5b
+Hash do Código: 9fc311d2
 
 
 
@@ -867,3 +867,31 @@ Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size
 integer, float or decimal shows the text its display formatting gives.
 
 Prepared on 2026-12-24 after the request (“Sim, os dois”): vanilla-parity correction of displayed text, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Values shown as code — 2026-12-25
+
+### Measurement
+
+Pinned `typst-library/src/foundations/value.rs` `display` shows Int, Float,
+Decimal, Str and Version as text, Symbol as symbol, Content and Module by their
+own content, None as nothing and every other value as inline `typc` Raw of its
+repr. This owner showed arrays, dictionaries, colors, functions, types and the
+other remaining families as plain Text.
+
+### Decided behavior
+
+Those families are shown as inline Raw with lang `typc`, as Bool, Auto and
+Length already are, at every caller of the shared adapter. Int stays text. Raw
+show rules apply once to them at markup insertion. Module keeps its current
+fallback. An empty repr shows nothing.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of how values are shown, without a new public signature or pipeline
+phase change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).
+
+**After.** Staged package on base `2fb6c66716`, binary `3ee03a5894a7…` against
+base binary `48502c60453d…`, 3829 upstream sections: 10 more match, 4 more are
+near, 2 visual ones differ less and 1 differs more
+(`issue-2631-page-header-ordering`, already visual); none changes to a worse
+class. Token colours of `typc` code stay different from vanilla.
