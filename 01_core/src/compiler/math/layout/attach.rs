@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/attach.md
-//! @prompt-hash f2957a63
+//! @prompt-hash e571b9e8
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -581,32 +581,9 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         };
 
         // Resolução inteligente de t/b vs tr/br (paridade vanilla resolve_attach)
-        let primes = |script: Option<&Content>| {
-            script.is_some_and(|c| matches!(c.source_body(), Content::MathPrimes(_)))
-        };
-        let (t, tr) = if is_limits {
-            if t.is_some() || primes(tr) {
-                (t, tr)
-            } else {
-                (tr, None)
-            }
-        } else if tr.is_some() {
-            (t, tr)
-        } else {
-            (None, t)
-        };
+        let (t, tr) = if is_limits || tr.is_some() { (t, tr) } else { (None, t) };
 
-        let (b, br) = if is_limits {
-            if b.is_some() || primes(br) {
-                (b, br)
-            } else {
-                (br, None)
-            }
-        } else if br.is_some() {
-            (b, br)
-        } else {
-            (None, b)
-        };
+        let (b, br) = if is_limits || br.is_some() { (b, br) } else { (None, b) };
 
         let primed_scripts;
         let mut t = t;

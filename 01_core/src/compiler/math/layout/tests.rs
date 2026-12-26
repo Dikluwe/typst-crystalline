@@ -7301,11 +7301,11 @@ mod p959_tests {
 
         let b = ml.layout_attach(
             &base_sum(),
-            None,
-            None,
-            None,
-            None,
             Some(&Content::MathText("n".into())),
+            None,
+            None,
+            None,
+            None,
             None,
             &style,
         );
@@ -7340,11 +7340,11 @@ mod p959_tests {
 
         let b = ml.layout_attach(
             &base_sum(),
-            None,
-            None,
-            None,
-            None,
             Some(&Content::MathText("n".into())),
+            None,
+            None,
+            None,
+            None,
             None,
             &style,
         );
@@ -7379,11 +7379,11 @@ mod p959_tests {
         let b = ml.layout_attach(
             &base_sum(),
             None,
-            None,
-            None,
-            None,
-            None,
             Some(&Content::MathText("k".into())),
+            None,
+            None,
+            None,
+            None,
             &style,
         );
 
@@ -7414,11 +7414,11 @@ mod p959_tests {
         let b = ml.layout_attach(
             &base_sum(),
             None,
-            None,
-            None,
-            None,
-            None,
             Some(&Content::MathText("k".into())),
+            None,
+            None,
+            None,
+            None,
             &style,
         );
 
@@ -7448,12 +7448,12 @@ mod p959_tests {
 
         let b = ml.layout_attach(
             &base_sum(),
-            None,
-            None,
-            None,
-            None,
             Some(&Content::MathText("n".into())),
             Some(&Content::MathText("k".into())),
+            None,
+            None,
+            None,
+            None,
             &style,
         );
 
@@ -7490,11 +7490,11 @@ mod p959_tests {
 
         let sup_only = ml.layout_attach(
             &base_sum(),
-            None,
-            None,
-            None,
-            None,
             Some(&Content::MathText("n".into())),
+            None,
+            None,
+            None,
+            None,
             None,
             &style,
         );
@@ -7512,11 +7512,11 @@ mod p959_tests {
         let sub_only = ml.layout_attach(
             &base_sum(),
             None,
-            None,
-            None,
-            None,
-            None,
             Some(&Content::MathText("k".into())),
+            None,
+            None,
+            None,
+            None,
             &style,
         );
         assert!(
@@ -7532,12 +7532,12 @@ mod p959_tests {
 
         let both = ml.layout_attach(
             &base_sum(),
-            None,
-            None,
-            None,
-            None,
             Some(&Content::MathText("n".into())),
             Some(&Content::MathText("k".into())),
+            None,
+            None,
+            None,
+            None,
             &style,
         );
         assert!(
@@ -7568,12 +7568,12 @@ mod p959_tests {
 
         let b = ml.layout_attach(
             &Content::MathText("∫".into()),
-            None,
-            None,
-            None,
-            None,
             Some(&Content::MathText("n".into())),
             Some(&Content::MathText("k".into())),
+            None,
+            None,
+            None,
+            None,
             &style,
         );
 
@@ -9483,12 +9483,12 @@ mod p1088_tests {
 
         let frame = ml.layout_attach(
             &base,
-            None,
-            None,
-            None,
-            None,
             Some(&sup),
             Some(&sub),
+            None,
+            None,
+            None,
+            None,
             &style,
         );
         assert!(frame.width > 0.0);

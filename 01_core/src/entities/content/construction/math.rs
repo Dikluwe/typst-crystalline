@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/construction/math.md
-//! @prompt-hash 99218d25
+//! @prompt-hash b31e8cdc
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -56,12 +56,12 @@ impl Content {
     ) -> Self {
         Self::MathAttach(Arc::new(MathAttachElem {
             base,
-            t: MathAttachSlot::Omitted,
-            b: MathAttachSlot::Omitted,
+            t: sup,
+            b: sub,
             tl,
             bl,
-            tr: sup,
-            br: sub,
+            tr: MathAttachSlot::Omitted,
+            br: MathAttachSlot::Omitted,
         }))
     }
 

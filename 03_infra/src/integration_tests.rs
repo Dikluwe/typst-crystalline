@@ -7099,4 +7099,18 @@ mod lone_glyph_lr_stretch_tests {
             assert!((a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01, "{wrapped}");
         }
     }
+
+    #[test]
+    fn a_corner_script_of_a_limits_base_stays_at_its_corner() {
+        let (beside, limit) = (page("$ attach(product, tr: x) $"), page("$ product^x $"));
+        assert!(
+            beside.0 > limit.0 + 1.0 && beside.1 < limit.1 - 1.0,
+            "{beside:?} {limit:?}"
+        );
+        let (beside, limit) = (page("$ attach(product, br: x) $"), page("$ product_x $"));
+        assert!(
+            beside.0 > limit.0 + 1.0 && beside.1 < limit.1 - 1.0,
+            "{beside:?} {limit:?}"
+        );
+    }
 }

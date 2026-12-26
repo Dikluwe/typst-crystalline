@@ -1,5 +1,5 @@
 # L0 — math/layout/attach
-Hash do Código: 6f41b5f1
+Hash do Código: c89b449a
 
 
 **Layer:** L1
@@ -351,5 +351,30 @@ correction, continuous flow (ADR-0127).
 
 **What must hold.** `lr` around a lone glyph, stretched or not, takes the limit
 placement of the glyph.
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-26 (“Sim, aprovo”).
+
+## Corner scripts of a limits base (2026-12-26)
+
+**Measurement.** Measured 2026-12-26 on `7e0e7f99a7` plus the two sections of
+this date above, against the pinned vanilla (`e36333ee02be2066…`), 10pt text.
+In display, `attach(product, tr: x)` draws `x` above the operator and
+`attach(product, b: 1, tr: x)` does the same; vanilla keeps `x` at the top
+right. The suite sections `math-attach-limit-long` and `math-attach-mixed`
+differ in size for this reason.
+
+**Vanilla source.** `typst-library/src/math/ir/resolve.rs:533-556`: the limit
+placement moves no script between slots; without limits, `t` goes to `tr` and
+`b` to `br` when that corner is free.
+
+**Classification.** Language: where the script stands (ADR-0107). Parity
+correction, continuous flow (ADR-0127).
+
+**What must hold.** A `tr` or `br` script of a base that takes limits stays at
+its corner. This replaces the limit recorded on 2026-12-24 about corner scripts
+pulled into the limit.
+
+The test constructor `math_attach_scripts` stores a script in `t` and `b`, as
+the evaluator does, so that tests of limit placement keep their assertions.
 
 Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-26 (“Sim, aprovo”).
