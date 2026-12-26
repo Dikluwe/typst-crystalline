@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash 85b79f2f
+//! @prompt-hash 4725f0cb
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -947,7 +947,6 @@ fn needs_grid_layout(nodes: &[Content]) -> bool {
 ///   - dim 1: colunas (separadas por `MathAlignPoint`)
 ///   - dim 2: items da célula
 ///
-/// Células e linhas finais vazias são removidas.
 fn partition_grid(nodes: &[Content]) -> Vec<Vec<Vec<Content>>> {
     let mut lines: Vec<Vec<Vec<Content>>> = vec![vec![vec![]]];
 
@@ -1083,16 +1082,24 @@ fn partition_grid(nodes: &[Content]) -> Vec<Vec<Vec<Content>>> {
         }
     }
 
-    // Remover células finais vazias em cada linha
+    let ends_in_linebreak = lines.len() > 1
+        && lines.last().is_some_and(|line| {
+            line.len() == 1
+                && line[0].iter().all(|node| {
+                    matches!(
+                        node.source_body(),
+                        Content::Empty | Content::Space | Content::SpaceFromNewline
+                    )
+                })
+        });
+    if ends_in_linebreak {
+        lines.pop();
+    }
+
     for line in &mut lines {
         while line.last().map(|c| c.is_empty()).unwrap_or(false) {
             line.pop();
         }
-    }
-
-    // Remover linhas finais completamente vazias
-    while lines.last().map(|l| l.is_empty()).unwrap_or(false) {
-        lines.pop();
     }
 
     lines

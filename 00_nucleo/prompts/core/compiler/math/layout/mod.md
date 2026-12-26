@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 002cbf25
+Hash do Código: 9fd4ab99
 
 
 
@@ -893,5 +893,27 @@ format. This replaces the image limit of "Elements held by a formula".
 **Limits.** `fit` with both sides declared does not size the formula by the
 target box as vanilla does. A relative image width is ignored, inside and
 outside formulas.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Final line break of a formula (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `1ac3789bea` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), on a 160pt page with 10pt text. `$ a \ \ $`
+is one line here and two in vanilla: the page is 6.5pt shorter. The same happens
+with more breaks, with alignment points, in a numerator and under a line
+decoration. `partition_grid` removed every trailing empty line.
+
+**Vanilla source.** `typst-library/src/math/ir/process.rs:259-266` strips one
+final trailing line break and keeps the other empty rows.
+
+**Classification.** Language: how many lines the formula has and where the
+following text starts (ADR-0107). Parity correction, continuous flow (ADR-0127).
+
+**What must hold.** A break with nothing but space after it adds no line. Every
+other empty line stays. Empty cells at the end of a line are still removed.
+
+**Limits.** A formula made only of two or more breaks is still shorter than in
+vanilla.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

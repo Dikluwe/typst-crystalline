@@ -6906,3 +6906,39 @@ mod image_in_formula_tests {
         assert!(found.images[0].1 <= 140.0 + 0.01, "{found:?}");
     }
 }
+
+#[cfg(test)]
+mod trailing_math_line_tests {
+    use crate::world::SystemWorld;
+    use typst_core::compiler::layout::layout;
+    use typst_core::contracts::world::World;
+
+    fn page_height(body: &str) -> f64 {
+        let dir = std::env::temp_dir().join(format!(
+            "trailing-math-line-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = format!("#set page(width: 160pt, height: auto, margin: 10pt)\n{body}");
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world = SystemWorld::new(&dir, "main.typ").unwrap();
+        let source = world.source(world.main()).unwrap();
+        let (module, _) = crate::pipeline::eval_to_module_with_sink(&world, &source);
+        let module = module.unwrap();
+        layout(module.content().unwrap()).pages[0].height
+    }
+
+    #[test]
+    fn a_formula_drops_only_its_final_line_break() {
+        for (kept, dropped) in [
+            ("$ a \\ \\ $", "$ a $"),
+            ("$ a \\ \\ \\ $", "$ a \\ \\ $"),
+            ("$ a &= b \\ & $", "$ a &= b $"),
+            ("$ (a \\ \\ ) / 2 $", "$ a / 2 $"),
+        ] {
+            assert!(page_height(kept) > page_height(dropped) + 1.0, "{kept}");
+        }
+        assert_eq!(page_height("$ a \\ $"), page_height("$ a $"));
+    }
+}
