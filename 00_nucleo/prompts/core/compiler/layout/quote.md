@@ -1,5 +1,5 @@
 # L0 — quote
-Hash do Código: 508513fe
+Hash do Código: a133b00a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -54,3 +54,27 @@ Route this feature's actual source children through closed typed plan edges `Quo
 Quotes are automatic (on outside a block) unless given or declared. A block quote is a block with 2.4em above and 1.8em below, padded 1em on both sides on every line; its attribution follows 0.9em below, aligned to the end. Outside a block the attribution is not shown.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Block quote as a block frame — 2026-12-26
+
+### Measurement
+
+Pinned `typst` sizes a block quote to its content, so `#quote(block: true)[$ x $]`
+puts the equation at the left inset (x = 21pt on a 120pt page with margin 10).
+Here the quote only indented the flow region and the equation was centred on the
+page (x = 57pt).
+
+### Decided behavior
+
+A block quote is laid out as an automatic-width, breakable Block frame with a 1em
+inset on both sides, 2.4em above and 1.8em below. Body and attribution keep their
+planned child edges, quotation pair and attribution placement. Inline quotes are
+unchanged. The frame is not centred by an outer alignment, as before.
+
+Prepared on 2026-12-26 after the request (“Sim, nova rodada”): vanilla-parity
+correction of placement, without a protected contract or pipeline phase change;
+reviewed and approved by
+the user on 2026-12-26 (“Sim, aprovo”).
+
+**After.** Base `c0de678a17`, binary `1900126deb16…` against `70f17da38bfc…`, 3829 upstream
+sections: none changes class; the equation probe matches the pinned `typst`.
