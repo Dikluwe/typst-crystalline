@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 00021471
+Hash do Código: d083d454
 
 
 
@@ -943,5 +943,30 @@ decorations keep their previous route.
 does not. An equation inside a decorated run of text is still not painted. Bold
 and italic markup inside the run lose their form. The line sits up to 1pt away
 from vanilla.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Signs above the baseline (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `1ac3789bea` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), 10pt text. A block equation whose glyphs
+all sit above the baseline is taller here: `$ - $` 1.7pt, `$ = $` 1.33pt,
+`$ dot $` 1.97pt, and the text after it starts lower.
+
+**Vanilla source.** A glyph fragment has a signed descent
+(`typst-layout/src/math/fragment/glyph.rs`), and the frame of a line made of
+such glyphs is as tall as ascent plus that negative descent. The pinned binary
+confirms the heights.
+
+**Classification.** Language: where the following content starts (ADR-0107).
+Parity correction, continuous flow (ADR-0127).
+
+**What must hold.** A single-line equation made only of text glyphs set on the
+baseline, all of them above it, reports their negative descent. Scripts keep
+their previous descent. A numbered block
+equation keeps a descent of at least zero.
+
+**Limits.** Lines of a multiline equation and the numerator and denominator of a
+fraction still reserve the space down to the baseline.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

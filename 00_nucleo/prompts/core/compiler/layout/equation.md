@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: fa9ef9a9
+Hash do Código: cc959652
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -676,5 +676,14 @@ correction, continuous flow (ADR-0127).
 
 **What must hold.** The equation hands its sizer and region width to the math
 layouter, and places every image item of the formula.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Descent of a numbered equation (2026-12-25)
+
+**What must hold.** A numbered block equation keeps a descent of at least zero,
+so that the number still fits under signs that float above the baseline.
+Measurement and classification: see “Signs above the baseline (2026-12-25)” in
+`00_nucleo/prompts/core/compiler/math/layout/mod.md`.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

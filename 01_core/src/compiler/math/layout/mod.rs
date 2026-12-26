@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash 5d5bab3d
+//! @prompt-hash 9f1ae5a9
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -1570,16 +1570,36 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         self.measure_box(math_box, &[0.0])
     }
 
+    fn floating_descent(&self, math_box: &MathBox, lines: usize) -> Option<f64> {
+        if lines > 1 || math_box.descent > 0.0 {
+            return None;
+        }
+        let mut lowest: Option<f64> = None;
+        for item in &math_box.items {
+            let FrameItem::Text { pos, text, style, .. } = item else {
+                return None;
+            };
+            if pos.y.val() != 0.0 {
+                return None;
+            }
+            let ink = self.metrics.text_ink_bounds_signed(text, style.size, style);
+            let low = ink.1.val();
+            lowest = Some(lowest.map_or(low, |found| found.max(low)));
+        }
+        lowest.filter(|low| *low < 0.0)
+    }
+
     fn measure_box(
         &self,
         math_box: MathBox,
         line_baselines: &[f64],
     ) -> (Vec<FrameItem>, EquationExtent) {
         let baseline_y = math_box.ascent;
+        let floating = self.floating_descent(&math_box, line_baselines.len());
         let extent = EquationExtent {
             width: math_box.width,
             ascent: math_box.ascent,
-            descent: math_box.descent,
+            descent: floating.unwrap_or(math_box.descent),
             line_count: line_baselines.len().max(1),
             first_baseline: line_baselines.first().copied().unwrap_or(0.0),
             last_baseline: line_baselines.last().copied().unwrap_or(0.0),

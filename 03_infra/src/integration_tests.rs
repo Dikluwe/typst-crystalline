@@ -6995,3 +6995,54 @@ mod decorated_text_in_formula_tests {
         assert_eq!(drawn("$ #strike[$a + b$] $").0, 0);
     }
 }
+
+#[cfg(test)]
+mod floating_math_sign_tests {
+    use crate::world::SystemWorld;
+    use typst_core::contracts::world::World;
+
+    fn page_height(body: &str) -> f64 {
+        let dir = std::env::temp_dir().join(format!(
+            "floating-math-sign-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = format!(
+            "#set page(width: 100pt, height: auto, margin: 5pt)\n#set text(size: 10pt)\n{body}"
+        );
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world =
+            SystemWorld::new(&dir, "main.typ").unwrap().with_fonts_and_system(&[]);
+        let source = world.source(world.main()).unwrap();
+        let (module, _) = crate::pipeline::eval_to_module_with_sink(&world, &source);
+        let module = module.unwrap();
+        let fallback = crate::font_metrics::FallbackFontMetrics::new(&world);
+        let metrics: &dyn typst_core::compiler::layout::FontMetrics = &fallback;
+        let doc = typst_core::compiler::layout::layout_with_introspector_and_metrics(
+            module.content().unwrap(),
+            typst_core::entities::introspector::TagIntrospector::empty(),
+            metrics,
+            typst_core::entities::image_sizer::NullImageSizer,
+            11.0,
+        )
+        .unwrap();
+        doc.pages[0].height
+    }
+
+    #[test]
+    fn signs_above_the_baseline_do_not_reserve_the_space_under_them() {
+        for (body, height) in [
+            ("$ - $", 10.4),
+            ("$ - - $", 10.4),
+            ("$ = $", 12.34),
+            ("$ dot $", 11.06),
+            ("$ =^\"t\" $", 20.052),
+        ] {
+            let found = page_height(body);
+            assert!((found - height).abs() < 0.05, "{body}: {found}");
+        }
+        let numbered = "#set math.equation(numbering: \"(1)\")\n$ - $";
+        assert!((page_height(numbered) - 16.83).abs() < 0.05);
+    }
+}
