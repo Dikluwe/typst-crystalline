@@ -1,5 +1,5 @@
 # L0 — break selection
-Hash do Código: 6f4c9873
+Hash do Código: 1f42487c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/text-replacement.toml sha256:395a968c2fe49429b03b369cd5047df513132bfef6511ec21af466670ec2e147
@@ -42,3 +42,27 @@ Preserve the existing observable text, positions, styles, pages and errors in th
 Enabled Unicode control stays explicitly enabled; disabling same case must yield Wrap. Replacement acceptance is text/boxes/causal tests/recursive transport/literal-hyphen control, never PDF bytes/new selection. Internal parity/maintenance follows continuous-flow ADR-0127 with unchanged public entities/signatures/default/phase; L0 before code/restricted bilateral reseal, valid V15/V26.
 
 For C016 confirm workspace/all-targets warning then no unfulfilled expectation; preserve calls/functional controls. Removing added attributes/lineage header recovers rustfmt-normalized prior source. Establish metadata RED first, then exactly 46 arities+five test warnings fulfilled by 49 expectations, no new warning/unfulfilled-expectation error;11 required corrections remain visible. Build/fmt/strict-reverse lineage/Tekt no new findings/Counter tests/coverage under 12GiB/zero swap/one job. Prior full suite remains evidence for unchanged executable code; no attribute-mirror tests/new metadata performance requirement. Private-signature changes migrate callers/L0 first; public/compatibility changes need new concrete ADR-0127 confirmation, not this exception.
+
+## English is the default hyphenation language — 2026-12-26
+
+### Measurement
+
+Pinned `typst` hyphenates with `text.lang` `en` when none is declared. The
+incremental word path looked up patterns only for a declared language, so a
+paragraph that the planner declines (a trailing `\`, a box, a leading `h`)
+did not hyphenate.
+
+### Decided behavior
+
+The word selector uses English patterns when the style carries no language.
+Raw text and links keep their own rule (`raw.md`, `link_capture.md`).
+
+Prepared on 2026-12-26 after the request (“Sim, nova rodada: hifenização sem
+lang”): vanilla-parity correction, without a protected contract or pipeline phase
+change; reviewed and approved by
+the user on 2026-12-26 (“Sim, aprovo”).
+
+**After.** Base `0b7fd383e9`, the three owners of this package together, binary
+`e7d5d1252b31…` against `964601a74945…`, 3829 upstream sections: `hyphenate-punctuation`,
+`costs-hyphenation-avoid` and `issue-8931-justify-trailing-tracking` now match,
+four others are nearer and none changes to a worse class.

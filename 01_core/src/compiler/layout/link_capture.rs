@@ -1,9 +1,10 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/link_capture.md
-//! @prompt-hash 63854cc8
+//! @prompt-hash 998affd0
 //! @layer L1
 
 use super::{FontMetrics, ImageSizer, Layouter};
+use crate::entities::value::Value;
 use crate::entities::{
     content::Content,
     elements::pdf_artifact::ArtifactKind,
@@ -298,7 +299,17 @@ impl<M: FontMetrics, S: ImageSizer> Layouter<'_, M, S> {
         self.link_capture.active.push(id);
         self.regions.current.current_line.push(marker(id, true));
         self.regions.current.current_items.push(marker(id, true));
+        let outer = self.chain.clone();
+        let asked = match outer.custom("text.hyphenate") {
+            Some(Value::Bool(true)) => outer.lang().is_some(),
+            Some(Value::Bool(false)) => true,
+            _ => false,
+        };
+        if !asked {
+            self.chain = outer.push_custom("text.hyphenate", Value::Bool(false));
+        }
         body(self);
+        self.chain = outer;
         if expand {
             self.expand_fr_spacings();
         }
@@ -777,5 +788,63 @@ mod vector_retention_tests {
             );
         }
         *items = out;
+    }
+}
+
+#[cfg(test)]
+mod hyphenation_regressions {
+    use crate::compiler::layout::{FixedMetrics, Layouter};
+    use crate::entities::{
+        content::Content,
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        layout_types::FrameItem,
+        value::Value,
+    };
+    use crate::entities::{
+        lang::Lang,
+        style::{Style, Styles},
+    };
+    use comemo::Track;
+
+    fn hyphenated(lang: bool, asked: bool) -> bool {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            10.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.chain = l.chain.push_custom("par.justify", Value::Bool(true));
+        if lang {
+            let styles = Styles::from_iter([Style::Lang(Lang::ENGLISH)]);
+            l.chain = l.chain.push_styles(&styles);
+        }
+        if asked {
+            l.chain = l.chain.push_custom("text.hyphenate", Value::Bool(true));
+        }
+        l.regions.current.width =
+            l.page_config.margin.right + l.regions.current.line_start_x.0 + 110.0;
+        l.layout_link_capture(
+            &Content::text("extraordinary information"),
+            crate::entities::layout_types::LinkTarget::Url("https://x".into()),
+            false,
+        );
+        l.finish()
+            .pages
+            .iter()
+            .flat_map(|page| {
+                crate::compiler::layout::tests::frame_items_recursive(&page.items)
+            })
+            .any(|item| {
+                matches!(item, FrameItem::Text { text, .. } if text.ends_with('-'))
+            })
+    }
+
+    #[test]
+    fn a_link_is_not_hyphenated_unless_asked() {
+        assert!(!hyphenated(true, false), "justified, English");
+        assert!(!hyphenated(false, true), "asked without a language");
+        assert!(hyphenated(true, true), "asked, English");
     }
 }

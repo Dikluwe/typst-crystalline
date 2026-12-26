@@ -1,5 +1,5 @@
 # L0 — raw highlight
-Hash do Código: 19b840c6
+Hash do Código: 7bf8730d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/installed-line-ascent.toml sha256:993c94c8c186448b35b1ba8a0d84c1aadd95e9db0a09b19394fe95b08db52c7e
@@ -356,3 +356,29 @@ the user on 2026-12-25 (“Sim, aprovo”).
 **After.** Base `5267fafd71`, both packages of this round together, binary
 `d58497367305…` against `6ab9b4eb35ee…`, 3829 upstream sections: the five raw
 sections named by the measurement now match and none changes to a worse class.
+
+## Raw text is not hyphenated unless asked — 2026-12-26
+
+### Measurement
+
+Pinned `typst` sets `text.hyphenate: false` on raw text (a show-set), which only a
+`show` rule on it overrides. Justification alone hyphenated it here, and with the
+English default of the word selector it would also do so in documents without a
+declared language.
+
+### Decided behavior
+
+Raw text is laid out with hyphenation off, unless `text.hyphenate` is `true` and a
+language is declared. A global `set text(hyphenate: true)` with a declared
+language still hyphenates it, unlike `typst`: the layout cannot tell it from a
+show-set.
+
+Prepared on 2026-12-26 after the request (“Sim, nova rodada: hifenização sem
+lang”): vanilla-parity correction, without a protected contract or pipeline phase
+change; reviewed and approved by
+the user on 2026-12-26 (“Sim, aprovo”).
+
+**After.** Base `0b7fd383e9`, the three owners of this package together, binary
+`e7d5d1252b31…` against `964601a74945…`, 3829 upstream sections: `hyphenate-punctuation`,
+`costs-hyphenation-avoid` and `issue-8931-justify-trailing-tracking` now match,
+four others are nearer and none changes to a worse class.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/break_selection.md
-//! @prompt-hash fb757c52
+//! @prompt-hash a22423bd
 //! @layer L1
 //! @updated 2026-09-28
 
@@ -44,7 +44,8 @@ pub(super) fn word<M: FontMetrics + ?Sized>(
     if !hyphenate {
         return Decision::Wrap;
     }
-    if let Some(lang) = style.lang {
+    {
+        let lang = style.lang.unwrap_or(crate::entities::lang::Lang::ENGLISH);
         let break_points = hyphenation::hyphenate(text, &lang);
         if !break_points.is_empty() {
             let available = right_edge - cursor_x;
@@ -95,5 +96,19 @@ mod tests {
         assert!(width.0 <= 60.0);
         assert_eq!(format!("{}{}", prefix.strip_suffix('-').unwrap(), rest), text);
         assert!(!rest.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod default_language_regressions {
+    use super::*;
+    use crate::compiler::layout::FixedMetrics;
+
+    #[test]
+    fn an_undeclared_language_hyphenates_as_english() {
+        let style = TextStyle::regular(Pt(10.0));
+        let decision =
+            word(&FixedMetrics, &style, "information", Pt(66.0), 20.0, 70.0, 0.0, true);
+        assert!(matches!(decision, Decision::Hyphenate { .. }), "{decision:?}");
     }
 }

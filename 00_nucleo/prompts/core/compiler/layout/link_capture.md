@@ -1,5 +1,5 @@
 # L0 — Private link capture scopes
-Hash do Código: e6404790
+Hash do Código: 374ea3a8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/link-frame-scopes.toml sha256:91cb1c097fc694c138acf2d044a3fc46dc7c41ec608ac557f086e1dc41ec0f57
@@ -170,3 +170,29 @@ Measurement and the full owner list are recorded in `00_nucleo/prompts/core/comp
 Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.
+
+## The body of a link is not hyphenated unless asked — 2026-12-26
+
+### Measurement
+
+Pinned `typst` sets `text.hyphenate: false` on a link (a show-set), which only a
+`show` rule on it overrides. Justification alone hyphenated it here, and with the
+English default of the word selector it would also do so in documents without a
+declared language.
+
+### Decided behavior
+
+The body of a link is laid out with hyphenation off, unless `text.hyphenate` is `true` and a
+language is declared. A global `set text(hyphenate: true)` with a declared
+language still hyphenates it, unlike `typst`: the layout cannot tell it from a
+show-set.
+
+Prepared on 2026-12-26 after the request (“Sim, nova rodada: hifenização sem
+lang”): vanilla-parity correction, without a protected contract or pipeline phase
+change; reviewed and approved by
+the user on 2026-12-26 (“Sim, aprovo”).
+
+**After.** Base `0b7fd383e9`, the three owners of this package together, binary
+`e7d5d1252b31…` against `964601a74945…`, 3829 upstream sections: `hyphenate-punctuation`,
+`costs-hyphenation-avoid` and `issue-8931-justify-trailing-tracking` now match,
+four others are nearer and none changes to a worse class.
