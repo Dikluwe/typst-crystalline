@@ -1,5 +1,5 @@
 # L0 — compiler/realize/figure
-Hash do Código: 5c589377
+Hash do Código: 1074be7a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/figure-placement.toml sha256:86797e01ffab87b98e601e7530074daec3a66252c8dd93eb918af8e775b1b8d0
@@ -304,3 +304,28 @@ Test: `parent_scope_requires_a_floating_figure`.
 Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.
+
+## Captionless default Block is centred — 2026-12-26
+
+### Measurement
+
+Pinned `typst` centres the body of every figure. `#figure[$ x + y $]`,
+`#figure[abc]` and a captionless table started at the left edge here, because the
+captionless Block product carried the body and a paragraph break only.
+
+### Decided behavior
+
+The realized product of that Block is centred. Its body stays the figure body
+and a paragraph break, which `show block` observes. A body holding list,
+enumeration or term items is left as it was: centring it here would move the
+item bodies away from their markers.
+
+Prepared on 2026-12-26 after the request (“Sim, nova rodada”): vanilla-parity
+correction of placement, without a protected contract or pipeline phase change;
+reviewed and approved by
+the user on 2026-12-26 (“Sim, aprovo”).
+
+**After.** Base `7e0e7f99a7`, both packages of this round together, binary
+`f78218472410…` against `0c8f10a5ea17…` (the base built before a comment-only change), 3829
+upstream sections: `query-complex`, `figure-par` and the two
+`figure-tags-only-marked-content*` sections now match. No section changes to a worse class.

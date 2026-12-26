@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/figure.md
-//! @prompt-hash d6897d2e
+//! @prompt-hash 2efa1c65
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -248,6 +248,24 @@ pub(in crate::compiler) fn prepare(
 }
 
 /// Realize only the children emitted by the current Figure caption path.
+fn centred(body: &Content, product: Content) -> Content {
+    let mut listed = false;
+    body.visit_content_static(&mut |node| {
+        listed |= super::lists::item_kind(node).is_some();
+        !listed
+    });
+    if listed {
+        return product;
+    }
+    Content::Align(Arc::new(crate::entities::elements::align::AlignElem {
+        alignment: crate::entities::layout_types::Align2D {
+            h: Some(crate::entities::layout_types::HAlign::Center),
+            v: None,
+        },
+        body: product,
+    }))
+}
+
 pub(super) fn realize_children(
     figure: &FigureElem,
     ctx: &mut EvalContext,
@@ -283,7 +301,8 @@ pub(super) fn realize_children(
             unreachable!("the native Block constructor returns Content");
         };
         // The actual Block root must see ordinary recipes before any child.
-        return super::recipes::realize(&block, ctx, engine);
+        let product = super::recipes::realize(&block, ctx, engine)?;
+        return Ok(centred(&figure.body, product));
     }
     let mut rebuilt = figure.clone();
     rebuilt.body = super::recipes::realize(&figure.body, ctx, engine)?;
@@ -718,6 +737,19 @@ mod nested_supplement_tests {
                     assert!(errors.iter().any(|error|crate::entities::source_result::described(error).contains("INNER_PREPARATION")),"{name}: {errors:?}");
                 } else { assert!(result.is_ok(),"{name}: {result:?}"); }
             }
+        }
+    }
+
+    #[test]
+    fn a_figure_without_caption_centres_its_body() {
+        for (source, centred) in [("#figure([abc])", true), ("#figure[- a]", false)] {
+            let content = evaluate(source).unwrap();
+            let mut found = false;
+            content.visit_content_static(&mut |node| {
+                found |= matches!(node, Content::Align(_));
+                true
+            });
+            assert_eq!(found, centred, "{source}");
         }
     }
 }
