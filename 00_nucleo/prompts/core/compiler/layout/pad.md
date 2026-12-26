@@ -1,5 +1,5 @@
 # L0 — pad
-Hash do Código: 2c550669
+Hash do Código: 52488255
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -41,3 +41,29 @@ Route this feature's actual source children through closed typed plan edges `Pad
 A side the call leaves out takes its `set pad` declaration.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Block spacing around `pad` — 2026-12-25
+
+### Measurement
+
+Pinned `typst` realizes `pad` as `BlockElem::multi_layouter`
+(`typst-layout/src/rules.rs`). Between `A` and `C` it takes block spacing, and
+`set block(spacing, above, below)` reaches it. This consumer only moved the
+cursor. Laying the body in a block frame was measured and rejected: the frame
+takes the content width, so an aligned shape inside `pad` moved to the left.
+
+### Decided behavior
+
+`pad` keeps its own geometry and takes the block spacing before and after it,
+with the declared `block` values. It ends at its content plus the bottom side.
+In a frame that admits no block spacing it is unchanged. `set block` paint and
+inset do not reach `pad` yet.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of block spacing, without a protected contract or pipeline phase
+change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).
+
+**After.** Base `80d87a7811`, all packages of this round together, binary
+`0c8f10a5ea17…` against `f85df26d611e…`, 3829 upstream sections: `pad-basic` and `pad-expanding-contents` now match. No section
+changes to a worse class.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/block.md
-//! @prompt-hash d9e75741
+//! @prompt-hash 883e1e7c
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -142,6 +142,55 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         layouter.place_break_pending = false;
         layouter.place_break_items = None;
     });
+}
+
+fn declared_gap<M: FontMetrics, S: ImageSizer>(
+    layouter: &Layouter<M, S>,
+    length: Option<Length>,
+) -> f64 {
+    let font = layouter.style.size.val();
+    let paragraph_spacing = match layouter.chain.custom("par.spacing") {
+        Some(Value::Length(length)) => length.resolve_pt(font),
+        _ => font * super::vanilla_defaults::PAR_SPACING,
+    };
+    length.map_or(paragraph_spacing, |length| length.resolve_pt(font))
+}
+
+pub(super) fn open_spaced<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut Layouter<M, S>,
+    e: &BlockElem,
+) -> bool {
+    let above = e.above.or(e.spacing);
+    let gap = declared_gap(layouter, above);
+    if !admit_frame_start(layouter, gap, above.is_some()) {
+        return false;
+    }
+    layouter.flow_placement_end = None;
+    layouter.block_chain_active = false;
+    layouter.prev_margin_is_parbreak = false;
+    layouter.prev_block_equation_descent = 0.0;
+    layouter.last_block_descent_y = None;
+    layouter.initial_baseline_pending = true;
+    true
+}
+
+pub(super) fn close_spaced<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut Layouter<M, S>,
+    e: &BlockElem,
+    content_end: Option<f64>,
+) {
+    let below = e.below.or(e.spacing);
+    let gap = declared_gap(layouter, below);
+    let end = content_end.unwrap_or(layouter.regions.current.cursor_y.0);
+    layouter.regions.current.cursor_y = Pt(end);
+    layouter.prev_line_baseline = end;
+    layouter.last_block_descent_y = Some(end);
+    layouter.prev_block_equation_descent = 0.0;
+    layouter.prev_block_below_pending = gap;
+    layouter.block_chain_active = true;
+    layouter.initial_baseline_pending = false;
+    layouter.prev_margin_is_parbreak = below.is_none();
+    layouter.record_flow_placement_end(end);
 }
 
 /// Origem da moldura e regra de quem a emprestou.

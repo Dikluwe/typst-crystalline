@@ -1,5 +1,5 @@
 # L0 — block
-Hash do Código: 8c3ae881
+Hash do Código: bc0dba52
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -470,3 +470,27 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow
 **What must hold.** A block is a container: a page break inside it is refused with `PagebreakInContainer` and breaks nothing. The tests that used a page break inside a block as a page event now assert that refusal: the float reservation is kept because no page opens, and the text before the break stays on the first page. The column-break variant still covers the block's transition across regions. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Page rules and page breaks inside containers”).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Spacing without a frame — 2026-12-25
+
+### Measurement
+
+`pad` takes block spacing in pinned `typst` and keeps its own geometry here
+(see `pad.md`), so it needs this owner's spacing rule without the frame.
+
+### Decided behavior
+
+`open_spaced` admits the block start with `above`, `spacing` or the paragraph
+spacing, and reports whether the flow admits it. `close_spaced` ends the flow at
+the given content end and leaves `below` to collapse with the follower. Frames
+are unchanged.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of block spacing, without a protected contract or pipeline phase
+change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).
+
+**After.** Base `80d87a7811`, all packages of this round together, binary
+`0c8f10a5ea17…` against `f85df26d611e…`, 3829 upstream sections: the change serves `pad` only; `pad-basic` and
+`pad-expanding-contents` now match. No section
+changes to a worse class.
