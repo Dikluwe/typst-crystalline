@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/placement.md
-//! @prompt-hash 94797b1e
+//! @prompt-hash 0764f048
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -271,7 +271,14 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         let incoming_page = self.pages.len();
         self.flush_line();
 
-        let avail_w = self.available_width();
+        let avail_w = if self.available_width().is_finite() {
+            (self.regions.current.width
+                - self.page_config.margin.right
+                - self.regions.current.line_start_x.0)
+                .max(0.0)
+        } else {
+            self.available_width()
+        };
 
         // P772g (encerra achado B de P772f) — origin_x real (não 0.0):
         // `layout_align` é um "consumidor absoluto" de `layout_sub_frame`
@@ -1562,6 +1569,52 @@ mod grid_align_regressions {
             assert_eq!(baselines.len(), 2);
             assert!((baselines[0] - baselines[1]).abs() < 1e-6, "{baselines:?}");
         }
+    }
+}
+
+#[cfg(test)]
+mod indented_align_regressions {
+    use super::*;
+    use crate::compiler::layout::{FixedMetrics, Layouter};
+    use crate::entities::{
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        layout_types::{FrameItem, HAlign},
+    };
+    use comemo::Track;
+
+    fn x_of_aligned(indent: f64, h: HAlign) -> f64 {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            10.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.regions.current.line_start_x += Pt(indent);
+        l.regions.current.cursor_x = l.regions.current.line_start_x;
+        l.layout_align(Align2D { h: Some(h), v: None }, &Content::text("a"));
+        super::super::tests::frame_items_recursive(&l.regions.current.current_items)
+            .into_iter()
+            .find_map(|item| match item {
+                FrameItem::Text { pos, .. } => Some(pos.x.0),
+                _other => None,
+            })
+            .unwrap()
+    }
+
+    #[test]
+    fn right_alignment_in_an_indented_region_keeps_the_right_edge() {
+        let plain = x_of_aligned(0.0, HAlign::Right);
+        let indented = x_of_aligned(20.0, HAlign::Right);
+        assert!((plain - indented).abs() < 1e-6, "{plain} {indented}");
+    }
+
+    #[test]
+    fn centering_in_an_indented_region_moves_by_half_the_indent() {
+        let plain = x_of_aligned(0.0, HAlign::Center);
+        let indented = x_of_aligned(20.0, HAlign::Center);
+        assert!((indented - plain - 10.0).abs() < 1e-6, "{plain} {indented}");
     }
 }
 

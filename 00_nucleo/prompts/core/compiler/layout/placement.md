@@ -1,5 +1,5 @@
 # L0 — placement
-Hash do Código: 31a4485e
+Hash do Código: e1c42ae0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -381,3 +381,28 @@ the user on 2026-12-25 (“Sim, aprovo”).
 `0c8f10a5ea17…` against `f85df26d611e…`, 3829 upstream sections: `grid-row-sizing-manual-align`, `grid-stroke-tiling` and `rect-fill-stroke`
 now match. No section
 changes to a worse class.
+
+## Alignment inside an indented region — 2026-12-26
+
+### Measurement
+
+`#block(inset: (left: 20pt))[#align(right)[a]]`, `pad(left: ..)` and an aligned
+list item placed the body past the right margin; centred bodies moved right by
+half the indent. `layout_align` took the width from the page margins only, while
+the origin it aligns from is the indented line start.
+
+### Decided behavior
+
+A finite alignment width runs from the current line start to the right edge of
+the current region. An unbounded width is unchanged.
+
+Prepared on 2026-12-26 after the request (“Sim, nova rodada”): vanilla-parity
+correction of placement, without a protected contract or pipeline phase change;
+reviewed and approved by
+the user on 2026-12-26 (“Sim, aprovo”).
+
+**After.** Base `7e0e7f99a7`, both packages of this round together, binary
+`f78218472410…` against `0c8f10a5ea17…` (the base built before a comment-only change), 3829
+upstream sections: `issue-5160-unbreakable-pad` and the two
+`issue-529-*-center-alignment` sections now match, and `list-expand-block` is
+nearer. No section changes to a worse class.
