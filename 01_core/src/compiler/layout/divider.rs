@@ -16,7 +16,8 @@ use crate::entities::layout_types::{Color, FrameItem, Length, Point, Pt};
 
 use super::{FontMetrics, ImageSizer, Layouter};
 
-/// A divider is a rule across the region, spaced as a block. `_e` carries nothing.
+/// Layout de `divider` (`---`): emite uma linha horizontal de margem a margem
+/// e avança o cursor vertical. `_e` ignorado (singleton estrutural).
 pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     _e: &DividerElem,

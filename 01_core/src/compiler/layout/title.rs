@@ -14,8 +14,8 @@ use crate::entities::style_chain::StyleDelta;
 
 use super::{FontMetrics, ImageSizer, Layouter};
 
-/// A title is a block of bold text at 1.7 times the size, 1.125em above it and
-/// 0.75em below, inheriting every other text property.
+/// Layout de um título de documento (`#title(...)`): negrito, tamanho
+/// 1.7× o tamanho actual, com quebra de linha antes e depois.
 pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     t: &TitleElem,

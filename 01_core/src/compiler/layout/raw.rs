@@ -490,7 +490,6 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter.explicit_line_alignment = saved_alignment;
 }
 
-/// A source line without text still takes its line height.
 fn reserve_empty_line<M: FontMetrics, S: ImageSizer>(l: &mut Layouter<M, S>) {
     if super::html_frame::items_have_causal_line(&l.regions.current.current_line) {
         return;

@@ -184,7 +184,6 @@ impl FallbackFontMetrics<'_> {
             });
         }
 
-        // Class recovery only for worlds without the common chain.
         if primary.is_empty() {
             let fallback_list = fallback_font_list_for(first_family.unwrap_or(""));
             for family in fallback_list {

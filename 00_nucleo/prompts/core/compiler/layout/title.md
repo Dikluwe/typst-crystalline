@@ -1,5 +1,5 @@
 # L0 — title
-Hash do Código: 6ca50d40
+Hash do Código: 6473894d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/paragraph-hanging-indent.toml sha256:12bf17ff10c443c56512c508693160e37e80f6ee925c506912718231b39ced12

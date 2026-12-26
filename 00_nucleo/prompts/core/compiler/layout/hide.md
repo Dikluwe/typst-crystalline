@@ -1,5 +1,5 @@
 # L0 — hide
-Hash do Código: 2f16a238
+Hash do Código: 059f909a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184

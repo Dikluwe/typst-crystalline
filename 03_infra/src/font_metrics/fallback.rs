@@ -2252,7 +2252,6 @@ mod metric_epoch_tests {
         let _ = world.book();
         assert!(m.physical_epoch().is_none());
         assert!(clone.physical_epoch().is_none());
-        // The unspecified-family route stays on the embedded common face.
         let default_world =
             crate::world::SystemWorld::for_eval(".").with_fonts_and_system(&[]);
         let default_metrics = FallbackFontMetrics::new(&default_world);

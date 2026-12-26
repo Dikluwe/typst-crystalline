@@ -1,5 +1,5 @@
 # L0 — compiler/eval/markup_stream
-Hash do Código: 9fc311d2
+Hash do Código: 744cf205
 
 
 

@@ -78,7 +78,6 @@ pub(super) fn primary_candidates(
         }
     }
 
-    // Class recovery only for worlds without the common chain.
     if primary.is_empty() {
         let first_family = font_list
             .as_slice()

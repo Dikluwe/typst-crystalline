@@ -112,8 +112,6 @@ pub trait FontMetrics: Send + Sync {
     /// `"cap-height"`, `"ascender"` e `"descender"`.
     fn text_edges(&self, size: Pt, style: &TextStyle) -> (Pt, Pt);
 
-    /// Union of the line edges of the faces that draw `text`, with the
-    /// conventions of `text_edges`. The default knows a single face.
     fn text_edges_for(&self, _text: &str, size: Pt, style: &TextStyle) -> (Pt, Pt) {
         self.text_edges(size, style)
     }

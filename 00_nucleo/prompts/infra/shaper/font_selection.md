@@ -1,5 +1,5 @@
 # L0 — infra/shaper/font_selection
-Hash do Código: 6f99cf86
+Hash do Código: 36e57666
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/bidi-visual-identity.toml sha256:b234a166cefeba71803da8bcc3cb5e3daf4d7bed8313f5883bcc7bf12bf95f15

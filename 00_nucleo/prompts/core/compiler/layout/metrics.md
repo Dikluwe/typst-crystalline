@@ -1,5 +1,5 @@
 # L0 — metrics
-Hash do Código: c29da76d
+Hash do Código: 56e9d8fe
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-metric-epoch.toml sha256:2ae956d6a0693c848353f4edfc70aea0888231adbb30b23765917b2bbb57d60e

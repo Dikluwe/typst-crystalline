@@ -40,8 +40,6 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter.text_tracking_state.interrupt();
 }
 
-/// A hidden block occupies the flow as the visible one does: the preceding line
-/// closes first and only what the body paints is dropped.
 fn layout_in_flow<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     e: &HideElem,

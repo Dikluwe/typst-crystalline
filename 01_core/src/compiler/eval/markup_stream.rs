@@ -716,7 +716,6 @@ fn append_markup_sequence(
 
 /// Display a value at markup, lexical code-tail and math insertion boundaries.
 /// Markup handles its own None/Label semantics before this shared adapter.
-/// A value without its own presentation is shown as inline `typc` code.
 pub(crate) fn value_to_display_content(value: Value) -> Option<Content> {
     match value {
         Value::Content(content) => Some(content),

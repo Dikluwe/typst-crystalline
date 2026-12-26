@@ -819,7 +819,6 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     weak_page_successor: bool,
     /// Explicit layout material that requires a page even without paint.
     page_has_unpainted_material: bool,
-    /// Painted items set aside while a hidden block is laid out in the flow.
     hidden_exterior: Option<Vec<crate::entities::layout_types::FrameItem>>,
     /// P1292-D v11 — `place.flush()` arma exactamente a próxima unidade de
     /// flow para composição transaccional contra a região reduzida pelos
