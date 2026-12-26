@@ -1,5 +1,5 @@
 # L0 — placement
-Hash do Código: 8c5e2ace
+Hash do Código: 31a4485e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -354,3 +354,30 @@ still moves the equation. A block equation in `rect`, `block` or `pad` differs
 from vanilla with or without `align`.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Aligned text in a grid cell — 2026-12-25
+
+### Measurement
+
+`#table(columns: 2, [a], align(center)[b])` put `b` one cap height below `a`;
+pinned `typst` puts both on one baseline, also with `horizon` and `bottom`.
+`grid/cell_body.rs` rebases the text and formula items of a cell frame by the
+top edge, and keeps groups and shapes where they are. `layout_align` gave both
+kinds the same top-relative positions.
+
+### Decided behavior
+
+When `align` places its body from the current baseline of a cell frame, the
+items the cell rebases as text are emitted one top edge higher. Groups and
+shapes keep their positions. The branches that follow a preceding line are
+unchanged.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of placement, without a protected contract or pipeline phase change;
+reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).
+
+**After.** Base `80d87a7811`, all packages of this round together, binary
+`0c8f10a5ea17…` against `f85df26d611e…`, 3829 upstream sections: `grid-row-sizing-manual-align`, `grid-stroke-tiling` and `rect-fill-stroke`
+now match. No section
+changes to a worse class.

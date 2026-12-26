@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/placement.md
-//! @prompt-hash d819b0f9
+//! @prompt-hash 94797b1e
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -356,6 +356,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         self.explicit_line_alignment = saved_alignment;
         let sub_origin_y = 0.0;
         let occupies_flow = sub_h > 0.0;
+        let mut cell_text_rise = 0.0;
         if occupies_flow && self.pages.len() == incoming_page {
             if self.block_chain_active && !self.initial_baseline_pending {
                 self.regions.current.cursor_y = Pt(self.prev_line_baseline
@@ -373,6 +374,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             } else if !self.is_sub_frame && !self.initial_baseline_pending {
                 let (top, _) = self.metrics.text_edges(self.style.size, &self.style);
                 self.regions.current.cursor_y = self.regions.current.cursor_y - top;
+            } else if self.in_cell_frame && !self.initial_baseline_pending {
+                cell_text_rise =
+                    self.metrics.text_edges(self.style.size, &self.style).0 .0;
             }
         }
 
@@ -564,7 +568,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         for item in sub_items {
             let (ix, iy) = item_pos(&item);
             let new_x = Pt(ix + delta_x);
-            let new_y = Pt(target_y + iy - sub_origin_y);
+            let rise = if rebased_as_text(&item) { cell_text_rise } else { 0.0 };
+            let new_y = Pt(target_y + iy - sub_origin_y - rise);
             self.regions
                 .current
                 .current_items
@@ -897,6 +902,25 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             }
         }
         // cursor_y e cursor_x ficam intocados — Place não consome espaço.
+    }
+}
+
+fn rebased_as_text(item: &crate::entities::layout_types::FrameItem) -> bool {
+    use crate::entities::layout_types::{FrameItem, SemanticKind};
+    let text = |item: &FrameItem| {
+        matches!(
+            item,
+            FrameItem::Text { .. }
+                | FrameItem::TextShaped { .. }
+                | FrameItem::TextSeparator { .. }
+        )
+    };
+    match item {
+        FrameItem::TextReplacement { items, .. } => {
+            !items.is_empty() && items.iter().all(text)
+        }
+        FrameItem::Semantic { kind: SemanticKind::Formula, .. } => true,
+        other => text(other),
     }
 }
 
@@ -1418,11 +1442,11 @@ mod grid_align_regressions {
     use crate::compiler::layout::{FixedMetrics, Layouter};
     use crate::entities::{
         dir::Dir,
-        elements::grid::GridElem,
+        elements::{align::AlignElem, grid::GridElem},
         geometry::{ShapeKind, Stroke},
         image_sizer::NullImageSizer,
         introspector::{Introspector, TagIntrospector},
-        layout_types::{FrameItem, HAlign, Length, TextStyle, TrackSizing},
+        layout_types::{FrameItem, HAlign, Length, TextStyle, TrackSizing, VAlign},
         sides::Sides,
     };
     use comemo::Track;
@@ -1502,6 +1526,41 @@ mod grid_align_regressions {
                     assert!((right - left - cols as f64 * 50.0).abs() < 1e-6);
                 }
             }
+        }
+    }
+
+    fn cell_baselines(body: Content, v: Option<VAlign>) -> Vec<f64> {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        let Content::Grid(mut element) = grid(2) else { unreachable!() };
+        std::sync::Arc::make_mut(&mut element).cells = vec![
+            Content::text("A"),
+            Content::Align(std::sync::Arc::new(AlignElem {
+                alignment: Align2D { h: Some(HAlign::Center), v },
+                body,
+            })),
+        ];
+        l.layout_content(&Content::Grid(element));
+        super::super::tests::frame_items_recursive(&l.regions.current.current_items)
+            .into_iter()
+            .filter_map(|item| match item {
+                FrameItem::Text { pos, .. } => Some(pos.y.0),
+                _other => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn aligned_text_in_a_cell_keeps_the_row_baseline() {
+        for v in [None, Some(VAlign::Top)] {
+            let baselines = cell_baselines(Content::text("B"), v);
+            assert_eq!(baselines.len(), 2);
+            assert!((baselines[0] - baselines[1]).abs() < 1e-6, "{baselines:?}");
         }
     }
 }
