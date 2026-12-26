@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 9fd4ab99
+Hash do Código: 00021471
 
 
 
@@ -915,5 +915,33 @@ other empty line stays. Empty cells at the end of a line are still removed.
 
 **Limits.** A formula made only of two or more breaks is still shorter than in
 vanilla.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Decorated markup text in a formula (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `1ac3789bea` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), on a 160pt page with 10pt text.
+`$ #strike[abc] $` and `$ #highlight[abc] $` draw plain text here, and
+`underline` and `overline` of markup text take the route of the math line
+decorations, 2pt taller than vanilla.
+
+**Vanilla source.** Content that is not math is laid out as an external item
+(`typst-layout/src/math/mod.rs`, `layout_external`), where the decoration applies
+to the text. Math glyphs take no decoration: `#strike[$a + b$]` draws no line,
+and the pinned binary confirms it.
+
+**Classification.** Language: what the document shows (ADR-0107). Parity
+correction, continuous flow (ADR-0127).
+
+**What must hold.** `underline`, `strike`, `overline` and `highlight` whose body
+is markup text are external content of a formula. A decoration around math keeps
+its previous route. This replaces, for markup text only, the statement that line
+decorations keep their previous route.
+
+**Limits.** `underline` around a nested equation still draws a line that vanilla
+does not. An equation inside a decorated run of text is still not painted. Bold
+and italic markup inside the run lose their form. The line sits up to 1pt away
+from vanilla.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash 4725f0cb
+//! @prompt-hash 5d5bab3d
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -778,6 +778,29 @@ fn holds_math_structure(content: &Content) -> bool {
     )
 }
 
+fn is_markup_text(content: &Content) -> bool {
+    let body = content.source_body();
+    if let Content::Strong(e) = body {
+        return is_markup_text(&e.body);
+    }
+    if let Content::Emph(e) = body {
+        return is_markup_text(&e.body);
+    }
+    if let Content::Styled(styled) = body {
+        return is_markup_text(&styled.body);
+    }
+    if let Content::Sequence(items) = body {
+        return items.iter().any(is_markup_text)
+            && items.iter().all(|item| {
+                matches!(
+                    item.source_body(),
+                    Content::Space | Content::SpaceFromNewline | Content::Equation(_)
+                ) || is_markup_text(item)
+            });
+    }
+    matches!(body, Content::Text(_))
+}
+
 fn needs_external_layout(content: &Content) -> bool {
     match content.source_body() {
         Content::Equation(_)
@@ -794,6 +817,9 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::Transform(..)
         | Content::Figure(..)
         | Content::Raw(_) => true,
+        Content::Underline(e) => is_markup_text(&e.body),
+        Content::Strike(e) => is_markup_text(&e.body),
+        Content::Overline(e) => is_markup_text(&e.body),
         Content::Located(e) => {
             !matches!(e.body.source_body(), Content::Equation(_))
                 && needs_external_layout(&e.body)
@@ -808,6 +834,7 @@ fn needs_external_layout(content: &Content) -> bool {
         Content::Styled(styled) => {
             let d = styled.styles.delta();
             d.size.is_some()
+                || (d.highlight.is_some() && is_markup_text(&styled.body))
                 || d.fill.is_some()
                 || d.weight.is_some()
                 || d.font.is_some()
@@ -860,9 +887,6 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::MathOverbracket(_)
         | Content::MathOverparen(_)
         | Content::MathOvershell(_)
-        | Content::Underline(_)
-        | Content::Strike(_)
-        | Content::Overline(_)
         | Content::Realized(_)
         | Content::Repeat(_)
         | Content::MathAlignPoint(_)
@@ -1755,6 +1779,15 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             // glifos math deste corpo não materializam essa decoração.
             // Preserva-se, portanto, somente o layout matemático do corpo.
             // Ver `_comum.md` §P990-C.
+            Content::Strike(e) if is_markup_text(&e.body) => {
+                self.layout_external(content, style)
+            }
+            Content::Underline(e) if is_markup_text(&e.body) => {
+                self.layout_external(content, style)
+            }
+            Content::Overline(e) if is_markup_text(&e.body) => {
+                self.layout_external(content, style)
+            }
             Content::Strike(e) => self.layout_node(&e.body, style),
             Content::Overline(e) => {
                 self.layout_overline(&e.body, e.stroke.clone(), e.offset, e.extent, style)

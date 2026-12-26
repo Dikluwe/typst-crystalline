@@ -6942,3 +6942,56 @@ mod trailing_math_line_tests {
         assert_eq!(page_height("$ a \\ $"), page_height("$ a $"));
     }
 }
+
+#[cfg(test)]
+mod decorated_text_in_formula_tests {
+    use crate::world::SystemWorld;
+    use typst_core::compiler::layout::layout;
+    use typst_core::contracts::world::World;
+    use typst_core::entities::layout_types::FrameItem;
+
+    fn decorations(items: &[FrameItem]) -> usize {
+        items
+            .iter()
+            .map(|item| match item {
+                FrameItem::Line { .. } | FrameItem::Shape { .. } => 1,
+                FrameItem::Group { items, .. }
+                | FrameItem::Semantic { items, .. }
+                | FrameItem::TextReplacement { items, .. }
+                | FrameItem::Link { items, .. } => decorations(items),
+                FrameItem::Text { .. }
+                | FrameItem::TextShaped { .. }
+                | FrameItem::TextSeparator { .. }
+                | FrameItem::Glyph { .. }
+                | FrameItem::Image { .. } => 0,
+            })
+            .sum()
+    }
+
+    fn drawn(body: &str) -> (usize, f64) {
+        let dir = std::env::temp_dir().join(format!(
+            "decorated-math-text-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = format!("#set page(width: 160pt, height: auto, margin: 10pt)\n{body}");
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world = SystemWorld::new(&dir, "main.typ").unwrap();
+        let source = world.source(world.main()).unwrap();
+        let (module, _) = crate::pipeline::eval_to_module_with_sink(&world, &source);
+        let module = module.unwrap();
+        let doc = layout(module.content().unwrap());
+        (decorations(&doc.pages[0].items), doc.pages[0].height)
+    }
+
+    #[test]
+    fn markup_text_in_a_formula_keeps_its_decoration() {
+        for name in ["strike", "highlight", "underline", "overline"] {
+            let (lines, height) = drawn(&format!("$ #{name}[abc] $"));
+            assert_eq!(lines, 1, "{name}");
+            assert_eq!(height, drawn("$ #[abc] $").1, "{name}");
+        }
+        assert_eq!(drawn("$ #strike[$a + b$] $").0, 0);
+    }
+}

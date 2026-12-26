@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/external_bridge.md
-//! @prompt-hash ef7c72d2
+//! @prompt-hash 913b2398
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -81,6 +81,12 @@ fn is_image(content: &Content) -> bool {
         return is_image(&located.body);
     }
     matches!(body, Content::Image(_))
+}
+
+fn is_decoration(content: &Content) -> bool {
+    let body = content.source_body();
+    matches!(body, Content::Underline(_) | Content::Strike(_) | Content::Overline(_))
+        || matches!(body, Content::Styled(styled) if styled.styles.delta().highlight.is_some())
 }
 
 impl<'a, M: FontMetrics> MathLayouter<'a, M> {
@@ -172,7 +178,12 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         items: Vec<FrameItem>,
         planned: bool,
     ) -> MathBox {
-        let geometry = if planned { geometry_items(&items) } else { items.clone() };
+        let mut geometry = if planned { geometry_items(&items) } else { items.clone() };
+        if is_decoration(content) {
+            geometry.retain(|item| {
+                !matches!(item, FrameItem::Line { .. } | FrameItem::Shape { .. })
+            });
+        }
         // 4. Guardas (ver doc acima).
         if geometry.is_empty() {
             let text: EcoString = content.plain_text().into();

@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/external_bridge
-Hash do Código: 064fefb9
+Hash do Código: 5ca25950
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
@@ -165,5 +165,15 @@ correction, continuous flow (ADR-0127).
 **What must hold.** The isolated layout uses the sizer of the formula. When the
 external content is one image, also when located, its width is the region's;
 other content stays unbounded.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Extents of decorated text (2026-12-25)
+
+**What must hold.** The lines and shapes of a text decoration are painted with
+the external content but do not count in its ascent, descent or width, as in
+vanilla, where a decoration does not change the frame of the text. Measurement,
+source and classification: see “Decorated markup text in a formula
+(2026-12-25)” in `00_nucleo/prompts/core/compiler/math/layout/mod.md`.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
