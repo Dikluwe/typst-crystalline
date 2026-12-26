@@ -1,5 +1,5 @@
 # L0 — math/layout/attach
-Hash do Código: 4146da10
+Hash do Código: 6f41b5f1
 
 
 **Layer:** L1
@@ -336,3 +336,20 @@ What must hold: primes stay right scripts beside a base that takes limits; a pri
 Limits: a `tr` or `br` that is not a prime is still pulled into the limit, where vanilla keeps it.
 
 Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Limits of a lone glyph inside `lr` (2026-12-26)
+
+**Measurement.** Measured 2026-12-26 on `7e0e7f99a7` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), 10pt text. In `lr(arrow.t)^A` the script
+goes to the side of the arrow; vanilla puts it above, as for the bare arrow.
+
+**Vanilla source.** `typst-library/src/math/ir/resolve.rs:896-927`: `lr` around
+a single item leaves that glyph as the item itself, with its class.
+
+**Classification.** Language: where the script stands (ADR-0107). Parity
+correction, continuous flow (ADR-0127).
+
+**What must hold.** `lr` around a lone glyph, stretched or not, takes the limit
+placement of the glyph.
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-26 (“Sim, aprovo”).

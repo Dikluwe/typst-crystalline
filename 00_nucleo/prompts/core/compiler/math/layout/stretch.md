@@ -1,5 +1,5 @@
 # L0 — math/layout/stretch
-Hash do Código: ebf67806
+Hash do Código: 26b3a9a9
 
 
 
@@ -148,3 +148,26 @@ What must hold: nested stretches compose from the inside out; with an outside re
 Limits: stretches separated from the glyph by a `show` rule or a style wrapper are not composed.
 
 Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Stretch around `lr` on a lone glyph (2026-12-26)
+
+**Measurement.** Measured 2026-12-26 on `7e0e7f99a7` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), 10pt text. `stretch(lr(=), size: #3em)`
+draws a plain `=`: an outer stretch is lost when `lr` surrounds a glyph that
+stretches horizontally.
+
+**Vanilla source.** `typst-library/src/math/ir/resolve.rs:856-927`: `lr` around
+a single item keeps that glyph and sets only its vertical stretch, so a later
+`stretch` still reaches it (`resolve.rs:641-650`).
+
+**Classification.** Language: the glyph that is drawn (ADR-0107). Parity
+correction, continuous flow (ADR-0127).
+
+**What must hold.** A stretch chain passes through `lr` around a lone glyph that
+stretches only horizontally.
+
+**Limits.** A percentage size of `lr` around a lone glyph still scales that
+glyph; vanilla ignores the percentage in paged output. Rows of a multiline
+equation made of signs above the baseline stay taller than in vanilla.
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-26 (“Sim, aprovo”).

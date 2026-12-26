@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/stretch.md
-//! @prompt-hash cbd284ff
+//! @prompt-hash 6a235759
 //! @layer L1
 
 use crate::compiler::layout::FontMetrics;
@@ -220,11 +220,14 @@ fn stretch_chain<M: FontMetrics>(
             while let Content::MathStretch(inner) = &leaf {
                 leaf = super::attach::unwrap_equation_base(&inner.body);
             }
-            let vertical = leaf_char(&leaf)
-                .is_some_and(|c| stretch_axes(layouter, c, style) == (false, true));
-            if vertical {
+            let axes = leaf_char(&leaf).map(|c| stretch_axes(layouter, c, style));
+            if axes == Some((false, true)) {
                 sizes.push(layouter.lr_size(lr));
                 return (leaf, sizes);
+            }
+            if axes == Some((true, false)) {
+                body = lr.body.clone();
+                continue;
             }
         }
         let Content::MathStretch(inner) = &unwrapped else {
@@ -233,6 +236,15 @@ fn stretch_chain<M: FontMetrics>(
         sizes.push(size_of(inner));
         body = inner.body.clone();
     }
+}
+
+pub(super) fn lone_lr_body(content: &Content) -> Option<&Content> {
+    let Content::MathLr(lr) = content.source_body() else { return None };
+    let mut leaf = lr.body.source_body();
+    while let Content::MathStretch(inner) = leaf {
+        leaf = inner.body.source_body();
+    }
+    leaf_char(leaf).map(|_| lr.body.source_body())
 }
 
 pub(super) fn vertical_leaf<M: FontMetrics>(

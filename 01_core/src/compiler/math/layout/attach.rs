@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/attach.md
-//! @prompt-hash c7907d57
+//! @prompt-hash f2957a63
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -309,9 +309,18 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
 
         let display = style.math_size == MathSize::Display;
         let mut limits_base = base;
-        while let Content::MathStretch(e) = limits_base {
-            limits_base = e.body.source_body();
+        let mut through_lr = false;
+        loop {
+            if let Content::MathStretch(e) = limits_base {
+                limits_base = e.body.source_body();
+            } else if let Some(body) = super::stretch::lone_lr_body(limits_base) {
+                limits_base = body;
+                through_lr = true;
+            } else {
+                break;
+            }
         }
+        let limits_char_base = if through_lr { limits_base } else { unwrapped_base };
         let is_limits = match limits_base {
             Content::MathLimitsOverride(e) => e.limits && (e.inline || display),
             Content::Source(_)
@@ -433,7 +442,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             | Content::StateDisplay(_)
             | Content::CounterDisplayCallback(_)
             | Content::ContextBlock(_)
-            | Content::Dynamic(_) => match unwrapped_base {
+            | Content::Dynamic(_) => match limits_char_base {
                 Content::Symbol(s) | Content::MathIdent(s) | Content::MathText(s) => {
                     let glyph = symbols::ident_to_unicode(s).unwrap_or(s.as_str());
                     let ch = glyph.chars().next().unwrap_or(' ');
