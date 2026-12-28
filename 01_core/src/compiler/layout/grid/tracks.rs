@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/tracks.md
-//! @prompt-hash 9d06de04
+//! @prompt-hash c73ff066
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -611,6 +611,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         let mut total_fixed_and_auto: f64 = 0.0;
         let mut fraction_indices: Vec<(usize, f64)> = Vec::new();
 
+        let mut spans: Vec<(usize, usize, f64)> = Vec::new();
+
         for (row_idx, row_items) in rows_of_items.iter().enumerate() {
             match TrackSizing::at(row_tracks, row_idx).unwrap_or(&TrackSizing::Auto) {
                 TrackSizing::Fixed(pt) => {
@@ -794,7 +796,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                                 unconstrained_height: true,
                             },
                         );
-                        let cell_eff_h = (product.0 + inset_t + inset_b) / rowspan as f64;
+                        let cell_eff_h = product.0 + inset_t + inset_b;
                         measured_cells.capture(
                             self,
                             cell_index,
@@ -804,7 +806,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                             product,
                         );
                         self.cell_align = saved_alignment;
-                        if cell_eff_h > max_h {
+                        if rowspan > 1 {
+                            spans.push((row_idx, rowspan, cell_eff_h));
+                        } else if cell_eff_h > max_h {
                             max_h = cell_eff_h;
                         }
                     }
@@ -814,6 +818,33 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                 TrackSizing::Fraction(fr) => {
                     fraction_indices.push((row_idx, *fr));
                 }
+            }
+        }
+
+        let auto = |row: usize| {
+            matches!(TrackSizing::at(row_tracks, row), None | Some(TrackSizing::Auto))
+        };
+        let last_auto = |&(start, rowspan, _): &(usize, usize, f64)| {
+            (start..start + rowspan).rev().find(|&row| auto(row))
+        };
+        spans.sort_by_key(last_auto);
+        for span in &spans {
+            let Some(target) = last_auto(span) else {
+                continue;
+            };
+            let (start, rowspan, height) = *span;
+            let others: f64 = (start..start + rowspan)
+                .filter(|&row| row != target)
+                .map(|row| row_heights[row])
+                .sum();
+            let gaps: f64 = (start..start + rowspan - 1)
+                .map(|row| self.grid_row_gaps.get(row).copied().unwrap_or(0.0))
+                .sum();
+            measured_cells.span_heights.push((start, height));
+            let needed = height - others - gaps;
+            if needed > row_heights[target] {
+                total_fixed_and_auto += needed - row_heights[target];
+                row_heights[target] = needed;
             }
         }
 
@@ -899,6 +930,86 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
 mod smoke {
     #[test]
     fn modulo_compila_e_carrega() {}
+
+    #[test]
+    fn a_row_span_grows_only_the_last_auto_row_it_covers() {
+        use crate::compiler::layout::{FixedMetrics, Layouter};
+        use crate::entities::{
+            content::Content,
+            elements::{
+                grid::{GridElem, GridSpec},
+                grid_cell::GridCellElem,
+            },
+            image_sizer::NullImageSizer,
+            introspector::{Introspector, TagIntrospector},
+            layout_types::{FrameItem, TrackSizing},
+        };
+        use comemo::Track;
+        use std::sync::Arc;
+
+        let spanning = Content::GridCell(Arc::new(GridCellElem {
+            body: Content::sequence(vec![
+                Content::text("a"),
+                Content::linebreak(),
+                Content::text("b"),
+                Content::linebreak(),
+                Content::text("c"),
+                Content::linebreak(),
+                Content::text("d"),
+            ]),
+            x: None,
+            y: None,
+            colspan: None,
+            rowspan: Some(2),
+            stroke: None,
+            side_strokes: None,
+            fill: None,
+            align: None,
+            inset: None,
+            breakable: None,
+        }));
+        let grid = Content::Grid(Arc::new(GridElem {
+            spec: Some(Arc::new(GridSpec::default())),
+            source_order: None,
+            columns: vec![TrackSizing::Auto, TrackSizing::Auto],
+            rows: vec![],
+            cells: vec![spanning, Content::text("p"), Content::text("q")],
+            hlines: vec![],
+            vlines: vec![],
+            gutter: None,
+            align: None,
+            inset: crate::entities::sides::Sides::uniform(
+                crate::entities::layout_types::Length::ZERO,
+            ),
+            header: None,
+            footer: None,
+            stroke: None,
+            fill: None,
+        }));
+        let intr = TagIntrospector::empty();
+        let mut layouter = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            10.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        layouter.layout_content(&Content::sequence(vec![grid, Content::text("z")]));
+        let document = layouter.finish();
+        let y = |wanted: &str| {
+            document.pages[0]
+                .items
+                .iter()
+                .find_map(|item| match item {
+                    FrameItem::Text { pos, text, .. } if text.as_str() == wanted => {
+                        Some(pos.y.0)
+                    }
+                    _ => None,
+                })
+                .unwrap()
+        };
+        assert!(y("q") - y("p") < y("b") - y("a") + 1e-6, "{} {}", y("p"), y("q"));
+        assert!(y("z") > y("d"), "{} {}", y("d"), y("z"));
+    }
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/measurement_cache.md
-//! @prompt-hash b6fc8faa
+//! @prompt-hash 9269e064
 //! @layer L1
 //! @updated 2026-10-09
 
@@ -35,6 +35,7 @@ pub(super) struct MeasuredCells {
     parent_style: TextStyle,
     margins: (f64, f64),
     decoration: bool,
+    pub(super) span_heights: Vec<(usize, f64)>,
 }
 
 fn simple_placement(content: &Content) -> bool {
@@ -401,6 +402,7 @@ impl MeasuredCells {
                     }
             });
         Self {
+            span_heights: Vec::new(),
             entries: if enabled {
                 (0..cells.len()).map(|_| None).collect()
             } else {

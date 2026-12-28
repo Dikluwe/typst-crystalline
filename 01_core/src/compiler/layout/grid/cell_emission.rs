@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_emission.md
-//! @prompt-hash 4c36d766
+//! @prompt-hash 59e1ff50
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -22,7 +22,6 @@ fn unbreakable_cell(cell: &Content) -> bool {
     }
 }
 
-/// Content placed by the height of its region, which a cut cannot relocate.
 fn placed_by_region_height(cell: &Content) -> bool {
     let mut found = false;
     cell.visit_content_static(&mut |content| {
@@ -571,7 +570,14 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     }
                 }
             } else if !only_headers {
-                self.paginate_grid_row(row_h, &mut open_vsegments);
+                let capacity =
+                    self.regions.current.height - self.page_config.margin.vertical();
+                let spanned_need = measured_cells
+                    .span_heights
+                    .iter()
+                    .filter(|(start, _)| *start == row_idx)
+                    .fold(row_h, |need, (_, height)| need.max(height.min(capacity)));
+                self.paginate_grid_row(spanned_need, &mut open_vsegments);
             }
             if let Some(index) = starting {
                 capture = Some((index, self.pages.len(), self.locator.checkpoint()));

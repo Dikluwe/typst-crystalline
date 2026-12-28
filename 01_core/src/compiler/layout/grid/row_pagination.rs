@@ -36,7 +36,6 @@ struct Line {
 
 type Placement<'a> = (f64, Option<(&'a TextStyle, bool)>);
 
-/// Where an item sits and, when it is text, the line it forms.
 fn placement(item: &FrameItem) -> Option<Placement<'_>> {
     match item {
         FrameItem::Text { pos, style, text, .. }
@@ -76,7 +75,6 @@ fn placement(item: &FrameItem) -> Option<Placement<'_>> {
 }
 
 impl CellLines {
-    /// Whether the cell may be cut before line `at`.
     fn may_cut(&self, at: usize) -> bool {
         let Some(paragraph) = self.lines.get(at).map(|line| line.paragraph) else {
             return true;

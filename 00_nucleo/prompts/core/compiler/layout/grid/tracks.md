@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/tracks
-Hash do Código: a5c730e5
+Hash do Código: 86218156
 
 
 
@@ -423,3 +423,21 @@ as the equation, or as the available width when the equation is numbered.
 content; `table` or other content inside a formula is unchanged.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Height of rows covered by a row span (2026-12-28)
+
+**Measurement.** 2026-12-28, pinned vanilla (binary SHA-256 `e36333ee02be…`) and the release product of `94aa75b165`: 16 cells with row spans at 11 vertical offsets on a 140pt × 120pt page, comparing the page and position of every word. Of 176 cases none is exact in the product and 522 words present in vanilla are missing from its pages. The cause is that the height of a spanning cell is divided by `rowspan` and only counted in the first row it covers, so the rows it spans are too short for it.
+
+**Decided behavior.** A cell with `rowspan` above one does not take part in the height of the row it starts in. After all rows are measured, each such cell grows only the last `auto` row it covers, by what its own height lacks once the other covered rows and the gutters between them are subtracted. A span that covers no `auto` row grows nothing. Spans are applied in the order of the row they grow. The start row and full height of each span travel with the measured cells to the emission.
+
+**Rules touched.**
+
+| Rule | Vanilla | Edges | (1) What it is | (2a) Vanilla lets the user control | (2b) The product honors |
+|---|---|---|---|---|---|
+| A span only affects its last `auto` row | `typst-layout/src/grid/layouter.rs:1270-1283` | two and three rows, rows of unequal height, two spans ending in different rows, a span not in the first row | arbitrary choice (distribution could be even) | only through fixed `rows` | the same |
+| Covered rows and fixed rows are subtracted; fraction rows are ignored | `typst-layout/src/grid/rowspans.rs:625-687` | fixed last row, all rows fixed, `1fr` last row | rule | no | — |
+| Gutters inside the span count toward its height | `typst-layout/src/grid/rowspans.rs:906` | `gutter: 5pt` | rule without a page break; with one, vanilla simulates | through `gutter` | yes, without the simulation |
+
+**Limits.** A breakable span is not split between pages. Relative rows keep being measured as `auto` rows.
+
+Prepared on 2026-12-28 as the next grid package requested through the coordinating session: vanilla-parity correction without a protected contract or pipeline phase change.

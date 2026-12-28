@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/row_pagination
-Hash do Código: 0318ccca
+Hash do Código: ccbdbe25
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff

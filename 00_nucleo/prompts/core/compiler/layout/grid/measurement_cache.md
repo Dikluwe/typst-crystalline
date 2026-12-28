@@ -1,5 +1,5 @@
 # L0 — grid/measurement_cache
-Hash do Código: ebb90f61
+Hash do Código: e161d65f
 
 
 **Layer:** L1
@@ -188,3 +188,7 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 Provenance: base commit `0079234a99` (clean tree), crystalline release product binary SHA-256 `20c00c6d8d36b32d91d06bc8afc074bf8459fc8d46c70760fc8b0167059a2adf` (same product code as the base) and the pinned vanilla `lab/typst-original/target/release/typst`, rendered on 2026-12-17 at 22:45 (UTC−3); upstream section `text/deco.typ:highlight-stroke`.
 
 Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Row span heights (2026-12-28)
+
+The measured cells also carry, for the emission of the same grid, the start row and full height of every cell that spans rows. This list takes no part in cache identity or eligibility.

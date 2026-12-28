@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_emission
-Hash do Código: ddf678b0
+Hash do Código: 846cfdba
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -458,3 +458,7 @@ one more is near, two differ by a larger amount and none changes to a worse
 class.
 
 Prepared on 2026-12-24 after the request (“Sim, grid RTL”): vanilla-parity correction of grid placement, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Page break before a row that starts a span (2026-12-28)
+
+A span is drawn from the row it starts in, so that row needs room for the whole height of the spanning cell, limited to the height of a region, and moves to the next region otherwise. Without this, growing the last covered row leaves the text of the span below the page. Vanilla splits a breakable span instead (`typst-layout/src/grid/rowspans.rs:94`), which the product does not do; under repeated headers the earlier behavior is kept.
