@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: d083d454
+Hash do Código: 902b9d62
 
 
 
@@ -970,3 +970,21 @@ equation keeps a descent of at least zero.
 fraction still reserve the space down to the baseline.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Stretched glyphs above the baseline (2026-12-26)
+
+**Measurement.** Measured 2026-12-26 on `f73c14da38` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), 10pt text. A row made of a stretched sign,
+such as `stretch(=, size: #3em)`, is a glyph assembly, not a text item, and keeps
+a descent of zero.
+
+**Vanilla source.** `typst-layout/src/math/fragment/glyph.rs`: a stretched glyph
+keeps a signed descent.
+
+**Classification.** Language: where the following content stands (ADR-0107).
+Parity correction, continuous flow (ADR-0127).
+
+**What must hold.** The negative descent of signs above the baseline is read from
+glyph items as well as from text items.
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).

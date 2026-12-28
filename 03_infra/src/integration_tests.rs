@@ -7114,3 +7114,71 @@ mod lone_glyph_lr_stretch_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod multiline_sign_row_tests {
+    use crate::world::SystemWorld;
+    use typst_core::contracts::world::World;
+
+    fn height(body: &str) -> f64 {
+        let dir = std::env::temp_dir().join(format!(
+            "multiline-sign-rows-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = format!(
+            "#set page(width: 160pt, height: auto, margin: 5pt)\n#set text(size: 10pt)\n{body}"
+        );
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world =
+            SystemWorld::new(&dir, "main.typ").unwrap().with_fonts_and_system(&[]);
+        let source = world.source(world.main()).unwrap();
+        let (module, _) = crate::pipeline::eval_to_module_with_sink(&world, &source);
+        let module = module.unwrap();
+        let fallback = crate::font_metrics::FallbackFontMetrics::new(&world);
+        let metrics: &dyn typst_core::compiler::layout::FontMetrics = &fallback;
+        let doc = typst_core::compiler::layout::layout_with_introspector_and_metrics(
+            module.content().unwrap(),
+            typst_core::entities::introspector::TagIntrospector::empty(),
+            metrics,
+            typst_core::entities::image_sizer::NullImageSizer,
+            11.0,
+        )
+        .unwrap();
+        doc.pages[0].height
+    }
+
+    #[test]
+    fn rows_of_signs_above_the_baseline_stack_by_their_ink() {
+        let leading = 6.5;
+        for row in ["-", "=", "stretch(=, size: #3em)"] {
+            let one = height(&format!("$ {row} $"));
+            let two = height(&format!("$ {row} \\\n {row} $"));
+            let margins = 10.0;
+            assert!(
+                (two - margins - 2.0 * (one - margins) - leading).abs() < 0.05,
+                "{row}: {one} {two}"
+            );
+        }
+    }
+
+    #[test]
+    fn numbering_does_not_push_down_a_multiline_equation() {
+        let numbered = "#set math.equation(numbering: \"1\")\n";
+        for body in ["$ a \\\n b $", "$ - \\\n - $"] {
+            let (plain, counted) = (height(body), height(&format!("{numbered}{body}")));
+            assert!((plain - counted).abs() < 0.05, "{body}: {plain} {counted}");
+        }
+    }
+
+    #[test]
+    fn a_number_on_an_edge_line_still_makes_room_for_itself() {
+        for align in ["top", "bottom"] {
+            let set =
+                format!("#set math.equation(numbering: \"1\", number-align: {align})\n");
+            let body = "$ - \\\n - $";
+            assert!(height(&format!("{set}{body}")) > height(body) + 1.0, "{align}");
+        }
+    }
+}

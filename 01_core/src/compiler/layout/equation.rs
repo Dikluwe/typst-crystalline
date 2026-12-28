@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash 4b511f4d
+//! @prompt-hash 34b43705
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -241,8 +241,13 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             };
             if block && numbering_active {
                 let (top_edge, _) = self.metrics.text_edges(math_style.size, &math_style);
-                ext.ascent = ext.ascent.max(top_edge.0);
-                ext.descent = ext.descent.max(0.0);
+                let single = ext.line_count <= 1;
+                if single || matches!(number_align.v, Some(VAlign::Top)) {
+                    ext.ascent = ext.ascent.max(top_edge.0);
+                }
+                if single || matches!(number_align.v, Some(VAlign::Bottom)) {
+                    ext.descent = ext.descent.max(ext.last_baseline);
+                }
             }
             (items, Some(ext))
         };

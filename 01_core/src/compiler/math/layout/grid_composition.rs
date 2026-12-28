@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/grid_composition.md
-//! @prompt-hash 2fae65e9
+//! @prompt-hash f767bbdf
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -116,9 +116,7 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             .unwrap_or(0.0);
         let mut total_descent = grid_boxes
             .first()
-            .map(|row| {
-                row.iter().map(|b| b.descent).fold(0.0, f64::max).max(paren_descent)
-            })
+            .map(|row| self.row_descent(row, parenthesis_floor, paren_descent))
             .unwrap_or(0.0);
 
         let n_rows = grid_boxes.len();
@@ -127,22 +125,19 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         for row_idx in 0..n_rows {
             row_baselines[row_idx] = cur_baseline;
             if row_idx + 1 < n_rows {
-                let row_descent = grid_boxes[row_idx]
-                    .iter()
-                    .map(|b| b.descent)
-                    .fold(0.0, f64::max)
-                    .max(paren_descent);
+                let row_descent = self.row_descent(
+                    &grid_boxes[row_idx],
+                    parenthesis_floor,
+                    paren_descent,
+                );
                 let next_row = &grid_boxes[row_idx + 1];
                 let next_row_ascent = next_row
                     .iter()
                     .map(|b| b.ascent)
                     .fold(0.0, f64::max)
                     .max(paren_ascent);
-                let next_row_descent = next_row
-                    .iter()
-                    .map(|b| b.descent)
-                    .fold(0.0, f64::max)
-                    .max(paren_descent);
+                let next_row_descent =
+                    self.row_descent(next_row, parenthesis_floor, paren_descent);
                 let advance = row_descent + row_gap.val() + next_row_ascent;
                 cur_baseline += advance;
                 total_descent += row_gap.val() + next_row_ascent + next_row_descent;
@@ -213,11 +208,8 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
                 if row_idx + 1 < grid_boxes.len() {
                     let line_gap = row_gap.val();
                     let next_row = &grid_boxes[row_idx + 1];
-                    let row_descent = row
-                        .iter()
-                        .map(|b| b.descent)
-                        .fold(0.0, f64::max)
-                        .max(paren_descent);
+                    let row_descent =
+                        self.row_descent(row, parenthesis_floor, paren_descent);
                     let next_row_ascent = next_row
                         .iter()
                         .map(|b| b.ascent)
@@ -266,6 +258,17 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
     /// incorporado na largura da célula esquerda, mesmo modelo de P825 para
     /// matrizes. Antes de P967b passava `&[]` (boundary gap = 0) e as
     /// anotações colavam ao fim da célula ("9dado"). Ver `_comum.md` §P967b.
+    fn row_descent(&self, row: &[MathBox], matrix: bool, floor: f64) -> f64 {
+        if matrix {
+            return row.iter().map(|b| b.descent).fold(0.0, f64::max).max(floor);
+        }
+        row.iter()
+            .filter(|b| !b.items.is_empty())
+            .map(|b| self.floating_descent(b, 1).unwrap_or(b.descent))
+            .reduce(f64::max)
+            .unwrap_or(0.0)
+    }
+
     pub(super) fn layout_grid(&self, nodes: &[Content], style: &TextStyle) -> MathBox {
         self.layout_grid_with_baselines(nodes, style).0
     }
@@ -346,7 +349,7 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         for (row_idx, row) in grid_boxes.iter().enumerate() {
             baselines.push(baseline);
             if let Some(next) = grid_boxes.get(row_idx + 1) {
-                let descent = row.iter().map(|b| b.descent).fold(0.0, f64::max);
+                let descent = self.row_descent(row, false, 0.0);
                 let next_ascent = next.iter().map(|b| b.ascent).fold(0.0, f64::max);
                 baseline += descent + row_gap.val() + next_ascent;
             }

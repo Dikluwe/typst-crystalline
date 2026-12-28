@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: cc959652
+Hash do Código: d041c9f4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -687,3 +687,27 @@ Measurement and classification: see “Signs above the baseline (2026-12-25)” 
 `00_nucleo/prompts/core/compiler/math/layout/mod.md`.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Room for the number of a multiline equation (2026-12-26)
+
+**Measurement.** Measured 2026-12-26 on `f73c14da38` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), 10pt text. Numbering makes a multiline
+equation taller here: `$ a \ b $` 2.5pt and `$ - \ - $` 8.5pt, with the text
+starting lower. The floor meant for the number is applied to the whole block.
+
+**Vanilla source.** `typst-layout/src/math/mod.rs:318-361`: the frame grows above
+only for a single line or a number on the first line, below only for a single
+line or a number on the last line, and a centred number on several lines adds
+nothing when it is shorter than the equation.
+
+**Classification.** Language: where the equation and the following content stand
+(ADR-0107). Parity correction, continuous flow (ADR-0127).
+
+**What must hold.** The ascent floor of a numbered block equation applies to a
+single line or a number on the first line. The descent floor applies to a single
+line or a number on the last line, measured from that line's baseline.
+
+**Limits.** A centred number taller than a multiline equation still does not
+enlarge it.
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).

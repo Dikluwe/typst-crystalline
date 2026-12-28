@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash 9f1ae5a9
+//! @prompt-hash da1783fd
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -1576,13 +1576,16 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         }
         let mut lowest: Option<f64> = None;
         for item in &math_box.items {
-            let FrameItem::Text { pos, text, style, .. } = item else {
+            let (pos, ink) = if let FrameItem::Text { pos, text, style, .. } = item {
+                (pos, self.metrics.text_ink_bounds_signed(text, style.size, style))
+            } else if let FrameItem::Glyph { pos, glyph_id, size, style, .. } = item {
+                (pos, self.metrics.glyph_ink_bounds(*glyph_id, *size, style))
+            } else {
                 return None;
             };
             if pos.y.val() != 0.0 {
                 return None;
             }
-            let ink = self.metrics.text_ink_bounds_signed(text, style.size, style);
             let low = ink.1.val();
             lowest = Some(lowest.map_or(low, |found| found.max(low)));
         }

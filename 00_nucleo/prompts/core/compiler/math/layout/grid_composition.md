@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/grid_composition
-Hash do Código: e008a761
+Hash do Código: bdb2e924
 
 ## Ownership and evidence
 
@@ -66,3 +66,29 @@ Approved on 2026-12-24 (“Sim, pacote das quebras”): text with line breaks in
 Multiline equations class and space each row with `promote_across_points` and `space_boundary`. See `matrix.md`, section of 2026-12-24.
 
 Approved on 2026-12-24 (“Sim”, to the operator spacing package): operators next to `&` are classed and spaced as in vanilla; reviewed and approved by the user on 2026-12-24 (“Aprovo”).
+
+## Rows stack by signed descent (2026-12-26)
+
+**Measurement.** Measured 2026-12-26 on `f73c14da38` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), 10pt text. A multiline equation with a row
+made only of signs above the baseline is taller here: `$ a \ - $` and
+`$ - \ a $` 2.5pt, `$ - \ - $` 4.5pt. The suite sections
+`math-stretch-nested`, `math-stretch-lr-nested-horizontal` and
+`issue-4187-alignment-point-affects-row-height` differ in size for this reason.
+
+**Vanilla source.** `typst-layout/src/math/run.rs:150-158`: a row takes the
+largest ascent and the largest descent of its fragments, signs kept, and
+`stack_rows` adds both to the height.
+
+**Classification.** Language: where lines and following content stand
+(ADR-0107). Parity correction, continuous flow (ADR-0127).
+
+**What must hold.** Outside matrices, a row's descent is the largest descent of
+its non-empty cells, and a cell made only of glyphs set on the baseline, all of
+them above it, contributes its negative descent. This replaces the limit recorded
+on 2026-12-25 about lines of a multiline equation.
+
+**Limits.** Matrix and `cases` rows keep a floor of zero and the parenthesis
+floor. A numerator or denominator still reserves the space down to the baseline.
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).
