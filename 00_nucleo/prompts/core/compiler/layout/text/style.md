@@ -1,5 +1,5 @@
 # L0 — Effective inline text style
-Hash do Código: 35191167
+Hash do Código: a248534c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-family-list.toml sha256:f33ff33fa820aa3914d7de26e3abe47e4c453971161347e6c71ab028ebbac468
@@ -335,3 +335,18 @@ Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-pa
 What must hold: the effective text style takes the chain's stroke, or keeps the one already in the base style.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Synthesized subscript geometry — 2026-12-26
+
+### Measurement
+
+Base commit `72564108b1` (clean tree), product binary SHA-256 `101103431fc0` and the pinned vanilla, 2026-12-26. `#sub` was drawn above the baseline: this module stored `-0.2em` as the subscript offset, and a positive `baseline_offset` is what moves text down (`compiler/layout/cursor.rs`, `baseline_y`). For `x#sub(typographic: false)[2]` at 100pt the top of the digit was at 94.7pt in the product and 119.7pt in vanilla with Libertinus Serif (102.9pt against 127.4pt with New Computer Modern), and the digit used 65% of the outer size against 60% in vanilla. Source sections: `lab/typst-original/tests/suite/text/shift.typ`.
+
+### Decided behavior
+
+What must hold: a subscript is moved down by 0.075 of the outer text size and, without an explicit size, uses 0.6 of it. An explicit size changes only the glyph size, not the shift. These are the Libertinus Serif and New Computer Modern values; fonts whose metrics declare other values (DejaVu Sans Mono) keep a known difference, because reading them needs a new font metrics method.
+
+Prepared on 2026-12-26 after the request (“Sim, subscrito”): vanilla-parity correction of subscript position and size, without a protected contract or pipeline phase change; reviewed and approved by
+the user on 2026-12-27 (“Sim, aprovo”).
+
+**After.** Base `72564108b1` with the staged changes of this section and of “Note area below a shifted line” in `footnote_flush.md`, 2026-12-27: release binary SHA-256 `f82e4bb459e9` (first 12 characters). Upstream suite against a binary of the clean base: no section changes to a worse class; five `text/shift` sections and `long-scripts` differ less. The layout test `p448_subscript_desloca_baseline_para_baixo` asserted the upward position and now asserts the downward one.

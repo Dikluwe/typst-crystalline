@@ -1,5 +1,5 @@
 # L0 — core/compiler/layout/footnote_flush
-Hash do Código: 56ebfaac
+Hash do Código: fe1e9b4c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -419,3 +419,16 @@ An entry fits the remaining footnote area when its height exceeds the remaining 
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/finish.md` (section “Footnotes on auto-height pages (2026-12-22)”).
 
 Approved on 2026-12-22 (“Pacote 3: rodapés”): vanilla-parity correction of the height of an auto-height page that carries footnotes, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Note area below a shifted line — 2026-12-26
+
+### Measurement
+
+With the subscript moved down, `a#footnote[x]`, a parbreak and `b#sub[123]` on an auto-height page produced two pages instead of one: the page height is reserved from the line flow, while the room left for the notes was measured down to the lowest glyph baseline, 0.75pt below the line. Vanilla produces one page of the same height as without the subscript.
+
+### Decided behavior
+
+What must hold: a downward baseline shift of a text run does not reduce the room for footnotes; the boundary of the main content is taken from the unshifted baseline of each text item. Upward shifts are unchanged.
+
+Prepared on 2026-12-26 after the request (“Sim, subscrito”): vanilla-parity correction, without a protected contract or pipeline phase change; reviewed and approved by
+the user on 2026-12-27 (“Sim, aprovo”).

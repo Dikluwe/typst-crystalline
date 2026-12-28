@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/footnote_flush.md
-//! @prompt-hash 6479eb65
+//! @prompt-hash cc400266
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -202,14 +202,17 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         // o texto ainda não flushado para current_items também ocupa
         // espaço; ignorá-lo faz a nota sobrepor o conteúdo principal
         // (especialmente em colunas).
+        let line_baseline = |y: Pt, style: &crate::entities::layout_types::TextStyle| {
+            y.0 - style.baseline_offset.resolve_pt(style.size.0).max(0.0)
+        };
         let item_top_y = |it: &FrameItem| {
             if super::html_frame::is_context_marker_only_tree(it) {
                 return 0.0;
             }
             match it {
                 FrameItem::TextSeparator { .. } => 0.0,
-                FrameItem::Text { pos, .. } => pos.y.0,
-                FrameItem::TextShaped { pos, .. } => pos.y.0,
+                FrameItem::Text { pos, style, .. } => line_baseline(pos.y, style),
+                FrameItem::TextShaped { pos, style, .. } => line_baseline(pos.y, style),
                 FrameItem::Line { start, .. } => start.y.0,
                 FrameItem::Glyph { pos, .. } => pos.y.0,
                 FrameItem::Image { pos, .. } => pos.y.0,
@@ -833,6 +836,20 @@ mod footnote_columns_tests {
         l.regions.current.cursor_y = Pt(10.0);
         l.initial_baseline_pending = true;
         l
+    }
+
+    #[test]
+    fn auto_page_note_fits_below_a_subscript_line() {
+        let intr = TagIntrospector::empty();
+        let mut l = make(&intr);
+        l.page_config.height = f64::INFINITY;
+        l.regions.current.height = f64::INFINITY;
+        l.layout_content(&Content::sequence(vec![
+            Content::footnote(Content::text("NOTE")),
+            Content::Parbreak,
+            Content::sub_with_size(Content::text("12"), None),
+        ]));
+        assert_eq!(l.finish().pages.len(), 1);
     }
 
     #[test]

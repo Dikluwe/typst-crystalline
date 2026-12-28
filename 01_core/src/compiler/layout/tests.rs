@@ -2035,7 +2035,7 @@ fn p448_subscript_desloca_baseline_para_baixo() {
         .find(|(t, _, _)| t == "b")
         .map(|(_, y, s)| (*y, *s))
         .unwrap();
-    assert!(y_sub < y_normal, "subscrito deve descer abaixo da baseline normal");
+    assert!(y_sub > y_normal, "subscrito deve descer abaixo da baseline normal");
     assert!(size_sub.0 < 11.0, "subscrito deve reduzir o corpo tipográfico");
 }
 

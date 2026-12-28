@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/text/style.md
-//! @prompt-hash 5fe38fc8
+//! @prompt-hash 0e8f5566
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -345,12 +345,15 @@ fn resolve_parts(
     // **P448/P471**: subscrito/sobrescrito reduzem o corpo e deslocam a baseline.
     // P471: `size` explícito substitui a escala padrão de 65%.
     const SCRIPT_SCALE: f64 = 0.65;
+    const SUBSCRIPT_SCALE: f64 = 0.6;
+    const SUBSCRIPT_SHIFT: f64 = 0.075;
     if effective.subscript {
+        let outer = effective.size;
         effective.size = effective
             .subscript_size
-            .map(|l| Pt(l.resolve_pt(effective.size.val())))
-            .unwrap_or_else(|| Pt(effective.size.0 * SCRIPT_SCALE));
-        effective.baseline_offset = Length::em(-0.2);
+            .map(|l| Pt(l.resolve_pt(outer.val())))
+            .unwrap_or_else(|| Pt(outer.0 * SUBSCRIPT_SCALE));
+        effective.baseline_offset = Length::pt(outer.0 * SUBSCRIPT_SHIFT);
     } else if effective.superscript && legacy_super {
         effective.size = effective
             .superscript_size
@@ -510,6 +513,27 @@ mod v16_d_tests {
         ] {
             l.chain = l.chain.push_custom("text.font", Value::Array(vec![entry]));
             assert_eq!(effective_style(&l).font, l.style.font);
+        }
+    }
+}
+
+#[cfg(test)]
+mod script_shift_tests {
+    use super::*;
+    use crate::entities::style_chain::StyleChain;
+
+    #[test]
+    fn subscript_moves_the_baseline_down_by_the_outer_size() {
+        let chain = StyleChain::default_chain();
+        let mut style = TextStyle::from(&chain);
+        style.size = Pt(10.0);
+        style.subscript = true;
+        for (explicit, size) in [(None, 6.0), (Some(Length::pt(8.0)), 8.0)] {
+            style.subscript_size = explicit;
+            let got = resolve_parts(&chain, &style, false);
+            assert!((got.size.0 - size).abs() < 1e-9, "size={}", got.size.0);
+            let shift = got.baseline_offset.resolve_pt(got.size.0);
+            assert!((shift - 0.75).abs() < 1e-9, "shift={shift}");
         }
     }
 }
