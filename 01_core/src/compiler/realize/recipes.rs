@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/recipes.md
-//! @prompt-hash b58d18c8
+//! @prompt-hash b7154b81
 //! @layer L1
 //! @updated 2026-10-18
 
@@ -11,6 +11,7 @@ use crate::compiler::eval::{
 };
 use crate::entities::content::{RealizedContent, ShowRecipeContent};
 use crate::entities::show::Transformation;
+use ecow::EcoString;
 
 pub(in crate::compiler) fn realize(
     content: &Content,
@@ -246,7 +247,107 @@ pub(super) fn realize_children(
     result
 }
 
+fn implicit_symbols(node: &Content) -> Vec<char> {
+    if let Content::MathDelimited(elem) = node {
+        vec![elem.open, elem.close]
+    } else if let Content::MathMatrix(elem) = node {
+        elem.delim.0.into_iter().chain(elem.delim.1).collect()
+    } else if let Content::MathCases(elem) = node {
+        elem.delim.0.into_iter().chain(elem.delim.1).collect()
+    } else if let Content::MathVec(elem) = node {
+        vec![elem.delim.0, elem.delim.1]
+    } else if let Content::MathAccent(elem) = node {
+        vec![elem.accent]
+    } else if let Content::MathFrac(_) = node {
+        vec!['/', '⁄', '(', ')']
+    } else if let Content::MathPrimes(elem) = node {
+        match elem.count {
+            1 => vec!['′'],
+            2 => vec!['″'],
+            3 => vec!['‴'],
+            4 => vec!['⁗'],
+            _ => Vec::new(),
+        }
+    } else if let Content::MathRoot(_) = node {
+        vec!['√']
+    } else if let Content::MathOverbrace(_) = node {
+        vec!['⏞']
+    } else if let Content::MathUnderbrace(_) = node {
+        vec!['⏟']
+    } else if let Content::MathOverbracket(_) = node {
+        vec!['⎴']
+    } else if let Content::MathUnderbracket(_) = node {
+        vec!['⎵']
+    } else if let Content::MathOverparen(_) = node {
+        vec!['⏜']
+    } else if let Content::MathUnderparen(_) = node {
+        vec!['⏝']
+    } else if let Content::MathOvershell(_) = node {
+        vec!['⏠']
+    } else if let Content::MathUndershell(_) = node {
+        vec!['⏡']
+    } else {
+        Vec::new()
+    }
+}
+
+fn textual_match(text: &str, engine: &Engine<'_>) -> bool {
+    engine.show_rules.iter().any(|rule| {
+        !engine.active_guards.contains(&rule.id)
+            && selector_matching::is_text_rule(&rule.selector)
+            && !selector_matching::textual_match_ranges(&rule.selector, text).is_empty()
+    })
+}
+
+fn is_mark(text: &str) -> bool {
+    let mut chars = text.chars();
+    matches!((chars.next(), chars.next()), (Some(c), None) if !c.is_alphanumeric())
+}
+
+fn symbol_products(
+    node: &Content,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Vec<Value>> {
+    let mut products = Vec::new();
+    if ctx.recipe_math_depth == 0 || engine.show_rules.is_empty() {
+        return Ok(products);
+    }
+    for symbol in implicit_symbols(node) {
+        let text = EcoString::from(symbol);
+        if textual_match(&text, engine) {
+            let product = textual::realize_captured_text(
+                Content::Symbol(text.clone()),
+                ctx,
+                engine,
+            )?;
+            products.push(Value::Array(vec![Value::Str(text), Value::Content(product)]));
+        }
+    }
+    Ok(products)
+}
+
 fn visit(
+    node: &Content,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Option<Content>> {
+    let products = symbol_products(node, ctx, engine)?;
+    if products.is_empty() {
+        return visit_node(node, ctx, engine);
+    }
+    let body = match visit_node(node, ctx, engine)? {
+        Some(body) => body,
+        None => realize_children(node, ctx, engine)?,
+    };
+    Ok(Some(Content::styled(
+        body,
+        crate::entities::style::Styles::new()
+            .push_custom("math.symbols", Value::Array(products)),
+    )))
+}
+
+fn visit_node(
     node: &Content,
     ctx: &mut EvalContext,
     engine: &mut Engine<'_>,
@@ -269,16 +370,21 @@ fn visit(
         // boundary in Math. Its emitted descendants still realize normally.
         return realize_children(node, ctx, engine).map(Some);
     }
+    if let Content::MathText(text) = node {
+        if ctx.recipe_math_depth > 0 && text == ", " && textual_match(",", engine) {
+            let comma =
+                textual::realize_captured_text(Content::Symbol(",".into()), ctx, engine)?;
+            return Ok(Some(comma));
+        }
+        if ctx.recipe_math_depth > 0 && is_mark(text) && textual_match(text, engine) {
+            return textual::realize_captured_text(node.clone(), ctx, engine).map(Some);
+        }
+    }
     if let Content::Symbol(text) = node {
         if ctx.recipe_math_depth == 0 {
             return realize(&Content::Text(text.clone()), ctx, engine).map(Some);
         }
-        if engine.show_rules.iter().any(|rule| {
-            !engine.active_guards.contains(&rule.id)
-                && selector_matching::is_text_rule(&rule.selector)
-                && !selector_matching::textual_match_ranges(&rule.selector, text)
-                    .is_empty()
-        }) {
+        if textual_match(text, engine) {
             return textual::realize_captured_text(node.clone(), ctx, engine).map(Some);
         }
     }

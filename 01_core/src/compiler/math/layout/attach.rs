@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/attach.md
-//! @prompt-hash e571b9e8
+//! @prompt-hash 9f843a26
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -83,10 +83,10 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
     ) -> MathBox {
         let recipe = primes_recipe(elem.count);
         if recipe.glyphs.len() == 1 && recipe.half_width_extent == 2 {
-            return self.layout_text_node(&recipe.glyphs[0].to_string().into(), style);
+            return self.prime_box(recipe.glyphs[0], style);
         }
 
-        let prime = self.layout_text_node(&"′".into(), style);
+        let prime = self.prime_box('′', style);
         let half = prime.width / 2.0;
         let mut items = Vec::with_capacity(prime.items.len() * recipe.glyphs.len());
         for half_offset in recipe.half_width_offsets {
@@ -101,6 +101,15 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             ascent: prime.ascent,
             descent: prime.descent,
             items,
+        }
+    }
+
+    fn prime_box(&self, glyph: char, style: &TextStyle) -> MathBox {
+        match self.shown_symbol(glyph, style) {
+            Ok((shown, style, _)) => {
+                self.layout_text_node(&shown.to_string().into(), &style)
+            }
+            Err(shown) => shown,
         }
     }
 

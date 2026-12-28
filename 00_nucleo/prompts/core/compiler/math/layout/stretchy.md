@@ -1,5 +1,5 @@
 # L0 — math/layout/stretchy
-Hash do Código: eb477294
+Hash do Código: 661c99ef
 
 
 **Layer:** L1
@@ -55,3 +55,27 @@ Classification: language (visible size of the delimiter).
 What must hold: when no vertical variant reaches the target and the font has no assembly for the character, the largest variant is drawn.
 
 Approved on 2026-12-23 (“Sim, pacote gap/delim”): a delimiter with no tall enough variant keeps the largest one; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Symbol rules over stretched signs (2026-12-26)
+
+**Measurement.** Measured 2026-12-26 on `0b7fd383e9` against the pinned vanilla
+(`e36333ee02be2066…`). A function or `set` rule that keeps the symbol keeps it
+stretched, in the rule's colour, size or other character. A string replacement
+is text: it does not stretch and stands on the baseline. `none` removes it.
+
+**Fonts without a MATH table (measured 2026-12-28 on `ce3870c59a`).** The
+installed `Noto Sans Math` has no MATH table. Vanilla then draws the delimiter or
+radical at its base size, under a symbol rule as under
+`#show math.equation: set text(font: "Noto Sans Math")`; a `set text` outside the
+equation does not change the math font. Crystalline, with or without this
+section, stretches the sign: under the equation show-set it already did so
+before this section, in line with the limit on MATH constants in
+`00_nucleo/prompts/core/compiler/layout/equation.md` (“Equation font”). A symbol
+rule changes nothing in that. The suite sections `math-delim-show-rule-1` and
+`math-root-show-rule-1` differ by it, and give equal pages once the `font:`
+argument is removed. This section does not change the difference.
+
+**What must hold.** Target sizes stay absolute when the rule changes the size of
+the sign.
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).

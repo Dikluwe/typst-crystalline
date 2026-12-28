@@ -1,5 +1,5 @@
 # L0 — math/layout/delimited
-Hash do Código: dc19525e
+Hash do Código: b2047822
 
 
 **Layer:** L1
@@ -291,3 +291,24 @@ Approved on 2026-12-24 (“Sim, pacote do lr”): `lr` delimiters stretch as van
 `lr` around a lone vertical stretch lays out the glyph at the `lr` size. See `stretch.md`, section of 2026-12-24.
 
 Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Symbol rule results in the measuring probe (2026-12-26)
+
+**What must hold.** The probe that measures the body of an `lr` group sees the
+same symbol rule results as the layout that draws it. See `realize/recipes.md`.
+
+## Percentage size on a lone glyph: divergence kept (2026-12-26)
+
+**Measurement.** Base `7e0e7f99a7` against the pinned vanilla
+(`e36333ee02be2066…`): `lr(|, size: #200%)` stretches the bar in crystalline and
+does nothing in vanilla, where `requested_target` is only read by the HTML
+export.
+
+**Documentation.** `typst-library/src/math/lr.rs`: “The size of the brackets,
+relative to the height of the wrapped content.”
+
+**Decision.** By the user on 2026-12-26 (“Mantenha o `lr` com porcentagem como
+está”). The cause is a probable vanilla defect, not proven. A suite section that
+differs only by this is a kept divergence. No code changes.
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).

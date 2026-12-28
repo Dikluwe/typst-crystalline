@@ -1,5 +1,5 @@
 # L0 — compiler/realize/recipes
-Hash do Código: 7b78c904
+Hash do Código: 4ccd9d93
 
 Layer L1. Sole productive consumer:
 `01_core/src/compiler/realize/recipes.rs`. Owner-ratified contract; seal the
@@ -661,3 +661,39 @@ Approved on 2026-12-16 (“Seguir com invólucro”): vanilla-parity correction 
 **After.** Uncommitted working tree on base `0c4fa41881` (2026-12-17; files: `01_core/src/compiler/realize/recipes.rs`, `01_core/src/entities/source_result.rs`, `02_shell/locales/en.json`, `02_shell/locales/pt-BR.json`, `03_infra/src/pipeline/tests.rs` and the three owning prompts), release binary SHA-256 `7b064a66eed5fb026799f6bfed49c929708b9f67163b6834e21dcc414c99366d`. Probes: 31 of 35 paragraph rule probes agree with vanilla; the four left are the limits above and give the base result. The regrouping applies the rule one step per grouping; growing products (`strong(it.body)`, `box(it)`) fail in under 0.2 s. Upstream suite: only `issue-5690-oom-par-box` changed, from accepted to the vanilla error (`tekt-accepts` 19 → 18); no other class or image diff changed.
 
 Approved on 2026-12-17 (“Continue com o próximo pacote de tekt-accepts e as esperas”): vanilla-parity correction of the regrouping of a paragraph show rule product; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Show rules over the symbols that math creates (2026-12-26)
+
+**Measurement.** Measured 2026-12-26 on `0b7fd383e9` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`). A textual show rule (`show "(": …`,
+`show sym.paren.l: …`, a regex) reached a symbol written on its own, and none of
+the symbols that a math element creates: delimiters of typed groups, `lr`,
+`mat`, `vec`, `cases` and `binom`, the comma of `binom`, the slash and added
+parentheses of a horizontal or skewed fraction, the radical, accents, braces and
+primes. Vanilla applies the rule to all of them
+(`typst-library/src/math/ir/resolve.rs` creates each one as a symbol and
+realizes it; `typst-realize/src/lib.rs:302-327` applies textual rules per
+element in math). Of nine suite sections about these rules, seven match the
+pinned vanilla exactly when the rule is removed.
+
+**Classification.** Language: which symbols a show rule reaches. It changes what
+a document shows, so it is a contract decision (ADR-0127), taken by the user on
+2026-12-26 (“Opção C”): delimiters, radical, braces, accents, comma, slash and
+primes; colour, size, font, stroke and another character. Arbitrary content in
+place of a symbol stays out.
+
+**What must hold.**
+
+- Inside math, when a textual rule matches a symbol that an element creates, the
+  rule is realized once for that symbol and the result travels with the element
+  as the internal style `math.symbols`. Entities do not change.
+- Elements with no matching rule are returned as before.
+- A comma that `binom` inserts, and a punctuation mark held as math text, follow
+  the rules of their symbol.
+- Two to four primes are the symbols `″`, `‴` and `⁗`. A longer group of primes
+  is not reached, as in vanilla.
+
+**Limits.** A rule whose result is not a single styled symbol or a text, such as
+a box or a sequence, leaves the symbol as it was.
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).

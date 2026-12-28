@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/root.md
-//! @prompt-hash 0c79cac0
+//! @prompt-hash 821021af
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -41,9 +41,13 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         };
 
         // 3. Geometria da overline (calculada antes do radical para computar min_height)
+        let rule_style = match self.shown_symbol('√', style) {
+            Ok((_, shown, _)) => shown,
+            Err(_) => style.clone(),
+        };
         let line_thickness = self
             .constants
-            .to_pt(self.constants.radical_rule_thickness, style.size)
+            .to_pt(self.constants.radical_rule_thickness, rule_style.size)
             .val();
         // **P974** — o vanilla escolhe o gap por nível MathSize
         // (`radical.rs:32-36`): Display → `radical_display_style_vertical_gap`
@@ -55,7 +59,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         } else {
             self.constants.radical_vertical_gap
         };
-        let gap = self.constants.to_pt(gap_du, style.size).val();
+        let gap = self.constants.to_pt(gap_du, rule_style.size).val();
 
         // 2. Símbolo √ extensível — altura cobre radicando + gap + overline
         let rad_height_pt = rad_box.ascent + rad_box.descent + gap + line_thickness;
@@ -87,7 +91,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
 
         let extra_asc = self
             .constants
-            .to_pt(self.constants.radical_extra_ascender, style.size)
+            .to_pt(self.constants.radical_extra_ascender, rule_style.size)
             .val();
         let inner_ascent = sqrt_ascent + extra_asc;
 
@@ -178,7 +182,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             sqrt_x + radical_width + rad_box.width,
             overline_y,
             line_thickness,
-            style,
+            &rule_style,
         ));
 
         // 5c. Radicando — à direita do símbolo (após o deslocamento

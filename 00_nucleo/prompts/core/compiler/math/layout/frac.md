@@ -1,5 +1,5 @@
 # L0 — math/layout/frac
-Hash do Código: 964c5a0d
+Hash do Código: fb927cd2
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/text-gradient-paint.toml sha256:fa3c28e2415136777f2f215bb4e3e2cf8501a15ecb41b063d5368e232e7ccd4d
@@ -127,3 +127,11 @@ paint, a solid control and the absence of tiling on this route.
 What must hold: the horizontal bar is emitted by `math_rule` and takes the text stroke (`math/layout/mod.md`).
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Symbol rules over the slash and added parentheses (2026-12-26)
+
+**What must hold.** The slash and the parentheses that a horizontal fraction adds
+use the result of a matching symbol rule. The skewed slash does so through the
+stretched sign path. See `realize/recipes.md`.
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).

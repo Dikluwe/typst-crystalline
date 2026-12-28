@@ -1,5 +1,5 @@
 # L0 — Infrastructure end-to-end test harness
-Hash do Código: 56fda332
+Hash do Código: 6a9e5ea6
 
 
 
@@ -405,3 +405,12 @@ Approved on 2026-12-17 (“Sim, corrigir teste”): correction of a test that de
 What must hold: text stroke is checked end to end in PDF for text, set rule, box, math and math bars; the two set-rule warning tests use `kerning` and `ligatures`.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Show rules over math symbols (2026-12-26)
+
+The end-to-end tests require that a symbol rule reaches the symbols that math
+creates, that a text takes the place of a symbol, that a size rule reaches the
+radical and that a symbol rule wins inside an element rule
+(`realize/recipes.md`).
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).

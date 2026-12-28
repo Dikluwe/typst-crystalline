@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash da1783fd
+//! @prompt-hash e8f0c7b3
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -666,6 +666,45 @@ pub(super) fn offset_item(item: FrameItem, dx: Pt, dy: Pt) -> FrameItem {
 /// baseline da matemática vizinha, `$ 9 & "dado" $`, `$ sin(x) $`) e
 /// aninhava-o num `Group` — regressão real de posicionamento, não só de
 /// estrutura de items.
+pub(super) fn apply_symbol_style(
+    styled: &crate::entities::content::StyledContent,
+    inner: &mut TextStyle,
+    base: &TextStyle,
+) {
+    use crate::entities::value::Value;
+    let delta = styled.styles.delta();
+    let mut size = delta.size;
+    if let Some(font) = &delta.font {
+        inner.font = Some(font.clone());
+    }
+    if let Some(fill) = &delta.fill {
+        inner.fill = Some(fill.clone());
+    }
+    for (key, value) in &delta.custom {
+        if key == "text.stroke" {
+            inner.stroke = inner_stroke(value.clone(), base.stroke.as_deref());
+        }
+        if key == "text.size" {
+            if let Value::Length(length) = value {
+                size = Some(*length);
+            }
+        }
+        if key == "text.fill" {
+            if let Value::Color(color) = value {
+                inner.fill = Some(color.clone().into());
+            }
+        }
+    }
+    if let Some(size) = size {
+        inner.size = Pt(size.resolve_pt(base.size.val()));
+    }
+}
+
+fn is_symbol_wrapper(styled: &crate::entities::content::StyledContent) -> bool {
+    let custom = &styled.styles.delta().custom;
+    !custom.is_empty() && custom.iter().all(|(key, _)| key == "math.symbols")
+}
+
 fn styles_math_paint_and_size(
     styled: &crate::entities::content::StyledContent,
 ) -> Option<(
@@ -724,6 +763,7 @@ fn styles_math_paint_and_size(
         body = match body.source_body() {
             Content::Realized(done) => &done.visual,
             Content::Located(located) => &located.body,
+            Content::Styled(inner) if is_symbol_wrapper(inner) => &inner.body,
             content => {
                 body = content;
                 break;
@@ -1172,6 +1212,7 @@ pub struct MathLayouter<'a, M: FontMetrics> {
     /// Meta vertical transitória herdada pelo `math.mid` do `math.lr` mais próximo.
     pub(super) mid_target_pt: Cell<Option<f64>>,
     pub(super) rows_start_right: bool,
+    pub(super) symbol_products: std::cell::RefCell<Vec<(char, Content)>>,
 }
 
 impl<'a, M: FontMetrics> MathLayouter<'a, M> {
@@ -1193,6 +1234,7 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             cancel_occurrence: Cell::new(0),
             mid_target_pt: Cell::new(None),
             rows_start_right: false,
+            symbol_products: Default::default(),
         }
     }
 
@@ -1846,6 +1888,41 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             //   `plain_text()` (que matava itálico, `^`/`_`, tamanhos e
             //   caixas — diagnóstico de P993).
             Content::Realized(e) => self.layout_node(&e.visual, style),
+            Content::Styled(styled)
+                if styled
+                    .styles
+                    .delta()
+                    .custom
+                    .iter()
+                    .any(|(k, _)| k == "math.symbols") =>
+            {
+                let depth = self.symbol_products.borrow().len();
+                for (key, value) in &styled.styles.delta().custom {
+                    if key != "math.symbols" {
+                        continue;
+                    }
+                    let crate::entities::value::Value::Array(entries) = value else {
+                        continue;
+                    };
+                    for entry in entries {
+                        let crate::entities::value::Value::Array(pair) = entry else {
+                            continue;
+                        };
+                        if let [crate::entities::value::Value::Str(symbol), crate::entities::value::Value::Content(product)] =
+                            pair.as_slice()
+                        {
+                            if let Some(symbol) = symbol.chars().next() {
+                                self.symbol_products
+                                    .borrow_mut()
+                                    .push((symbol, product.clone()));
+                            }
+                        }
+                    }
+                }
+                let laid = self.layout_node(&styled.body, style);
+                self.symbol_products.borrow_mut().truncate(depth);
+                laid
+            }
             Content::Styled(styled) if styles_math_paint_and_size(styled).is_some() => {
                 let (size, fill, stroke) =
                     styles_math_paint_and_size(styled).unwrap_or((None, None, None));

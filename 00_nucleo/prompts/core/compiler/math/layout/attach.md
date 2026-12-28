@@ -1,5 +1,5 @@
 # L0 — math/layout/attach
-Hash do Código: c89b449a
+Hash do Código: aea7f2df
 
 
 **Layer:** L1
@@ -378,3 +378,11 @@ The test constructor `math_attach_scripts` stores a script in `t` and `b`, as
 the evaluator does, so that tests of limit placement keep their assertions.
 
 Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-26 (“Sim, aprovo”).
+
+## Symbol rules over primes (2026-12-26)
+
+**What must hold.** One to four primes use the result of a rule over `′`, `″`,
+`‴` or `⁗`, in the colour and size of the rule; without a rule they are drawn as
+before. See `realize/recipes.md`.
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).

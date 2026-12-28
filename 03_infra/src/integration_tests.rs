@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/integration_tests.md
-//! @prompt-hash bf91c8f5
+//! @prompt-hash a3ebb491
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -7112,6 +7112,97 @@ mod lone_glyph_lr_stretch_tests {
             beside.0 > limit.0 + 1.0 && beside.1 < limit.1 - 1.0,
             "{beside:?} {limit:?}"
         );
+    }
+}
+
+#[cfg(test)]
+mod math_symbol_show_rule_tests {
+    use crate::world::SystemWorld;
+    use typst_core::contracts::world::World;
+
+    fn drawn(src: &str) -> (String, f64) {
+        let dir = std::env::temp_dir().join(format!(
+            "math-symbol-show-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = format!("#set page(width: 200pt, height: auto, margin: 5pt)\n{src}");
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world =
+            SystemWorld::new(&dir, "main.typ").unwrap().with_fonts_and_system(&[]);
+        let source = world.source(world.main()).unwrap();
+        let (module, _) = crate::pipeline::eval_to_module_with_sink(&world, &source);
+        let module = module.unwrap();
+        let fallback = crate::font_metrics::FallbackFontMetrics::new(&world);
+        let metrics: &dyn typst_core::compiler::layout::FontMetrics = &fallback;
+        let doc = typst_core::compiler::layout::layout_with_introspector_and_metrics(
+            module.content().unwrap(),
+            typst_core::entities::introspector::TagIntrospector::empty(),
+            metrics,
+            typst_core::entities::image_sizer::NullImageSizer,
+            11.0,
+        )
+        .unwrap();
+        (format!("{:?}", doc.pages[0].items), doc.pages[0].height)
+    }
+
+    fn painted(selector: &str, colour: &str, body: &str) -> String {
+        drawn(&format!("#show {selector}: it => text({colour}, it)\n{body}")).0
+    }
+
+    #[test]
+    fn a_symbol_rule_reaches_the_symbols_that_math_creates() {
+        for (selector, body) in [
+            ("\"(\"", "$ (x) $"),
+            ("\"(\"", "$ mat(1; 2) $"),
+            ("\"(\"", "$ vec(1, 2) $"),
+            ("\"{\"", "$ cases(1, 2) $"),
+            ("\"(\"", "$ binom(1, 2) $"),
+            ("\",\"", "$ binom(1, 2, 3) $"),
+            ("\"/\"", "$ frac(1, 2, style: \"horizontal\") $"),
+            ("\"√\"", "$ sqrt(x) $"),
+            ("\"\\u{302}\"", "$ hat(x) $"),
+            ("\"⏟\"", "$ underbrace(x + y) $"),
+            ("\"″\"", "$ x'' $"),
+        ] {
+            assert!(
+                painted(selector, "red", body) != painted(selector, "blue", body),
+                "{selector} {body}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_replacement_text_takes_the_place_of_the_symbol() {
+        for (rule, body) in [
+            ("#show \"[\": \"A\"", "$ mat(delim: \\[, 1; 2; 3) $"),
+            ("#show \"√\": \"A\"", "$ sqrt(x) $"),
+        ] {
+            assert!(drawn(&format!("{rule}\n{body}")).0.contains("\"A\""), "{rule}");
+        }
+    }
+
+    #[test]
+    fn other_content_in_place_of_a_symbol_leaves_the_symbol() {
+        let body = "$ hat(x) $";
+        let rule = "#show \"\\u{302}\": box[⋄]";
+        assert_eq!(drawn(body).0, drawn(&format!("{rule}\n{body}")).0);
+    }
+
+    #[test]
+    fn a_size_rule_reaches_the_radical() {
+        let body = "$ sqrt(2) $";
+        let plain = drawn(body).1;
+        let shown = drawn(&format!("#show \"√\": set text(2em)\n{body}")).1;
+        assert!(shown > plain + 1.0, "{plain} {shown}");
+    }
+
+    #[test]
+    fn a_symbol_rule_wins_inside_an_element_rule() {
+        let symbol = "#show math.prime: set text(blue)\n$ x' $";
+        let both = format!("#show math.primes: set text(red)\n{symbol}");
+        assert_eq!(drawn(symbol).0, drawn(&both).0);
     }
 }
 

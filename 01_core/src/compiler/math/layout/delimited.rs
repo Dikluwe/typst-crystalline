@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/delimited.md
-//! @prompt-hash de632118
+//! @prompt-hash 888e12dd
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -241,6 +241,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             cancel_occurrence: std::cell::Cell::new(0),
             mid_target_pt: std::cell::Cell::new(None),
             rows_start_right: self.rows_start_right,
+            symbol_products: self.symbol_products.clone(),
         };
         probe.layout_node(body, style)
     }

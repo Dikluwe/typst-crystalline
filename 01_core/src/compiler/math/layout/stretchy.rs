@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/stretchy.md
-//! @prompt-hash ae4bbc8a
+//! @prompt-hash bd4a198d
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -8,6 +8,7 @@
 //! no Passo 96.8 conforme ADR-0037.
 
 use crate::compiler::layout::FontMetrics;
+use crate::entities::content::Content;
 use crate::entities::layout_types::{FrameItem, Point, TextStyle};
 
 use super::MathBox;
@@ -30,7 +31,15 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         min_height_du: f64,
         style: &TextStyle,
     ) -> MathBox {
-        self.layout_stretchy_delimiter_impl(c, min_height_du, style, true)
+        match self.shown_symbol(c, style) {
+            Ok((c, style, scale)) => self.layout_stretchy_delimiter_impl(
+                c,
+                min_height_du / scale,
+                &style,
+                true,
+            ),
+            Err(shown) => shown,
+        }
     }
 
     /// **P974** — o símbolo do radical (`√`) estica com **short_fall = 0**
@@ -42,7 +51,15 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         min_height_du: f64,
         style: &TextStyle,
     ) -> MathBox {
-        self.layout_stretchy_delimiter_impl('√', min_height_du, style, false)
+        match self.shown_symbol('√', style) {
+            Ok((c, style, scale)) => self.layout_stretchy_delimiter_impl(
+                c,
+                min_height_du / scale,
+                &style,
+                false,
+            ),
+            Err(shown) => shown,
+        }
     }
 
     /// P1446 — eixo Y explícito, sem short-fall.
@@ -52,7 +69,73 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         min_height_du: f64,
         style: &TextStyle,
     ) -> MathBox {
-        self.layout_stretchy_delimiter_impl(c, min_height_du, style, false)
+        match self.shown_symbol(c, style) {
+            Ok((c, style, scale)) => self.layout_stretchy_delimiter_impl(
+                c,
+                min_height_du / scale,
+                &style,
+                false,
+            ),
+            Err(shown) => shown,
+        }
+    }
+
+    pub(super) fn shown_symbol(
+        &self,
+        c: char,
+        style: &TextStyle,
+    ) -> Result<(char, TextStyle, f64), MathBox> {
+        let mut shown = c;
+        let mut inner = style.clone();
+        let mut node = self.symbol_product(c);
+        while let Some(content) = node.take() {
+            match content.source_body() {
+                Content::Realized(done) => node = Some(done.visual.clone()),
+                Content::Styled(styled) => {
+                    super::apply_symbol_style(styled, &mut inner, style);
+                    node = Some(styled.body.clone());
+                }
+                Content::Sequence(parts) if parts.len() == 1 => {
+                    node = Some(parts[0].clone());
+                }
+                Content::Empty | Content::Sequence(_)
+                    if content.plain_text().is_empty() =>
+                {
+                    return Err(MathBox {
+                        width: 0.0,
+                        ascent: 0.0,
+                        descent: 0.0,
+                        items: vec![],
+                    });
+                }
+                Content::Text(text) => {
+                    let text_style = TextStyle { math_text_item: true, ..inner };
+                    return Err(self.layout_text_node(text, &text_style));
+                }
+                Content::Symbol(text) | Content::MathText(text) => {
+                    let mut chars = text.chars();
+                    if let (Some(one), None) = (chars.next(), chars.next()) {
+                        shown = one;
+                    }
+                }
+                other => {
+                    if !other.plain_text().is_empty() {
+                        return Ok((c, style.clone(), 1.0));
+                    }
+                }
+            }
+        }
+        let scale = inner.size.val() / style.size.val().max(0.001);
+        Ok((shown, inner, scale))
+    }
+
+    pub(super) fn symbol_product(&self, c: char) -> Option<Content> {
+        self.symbol_products
+            .borrow()
+            .iter()
+            .rev()
+            .find(|(symbol, _)| *symbol == c)
+            .map(|(_, product)| product.clone())
     }
 
     fn layout_stretchy_delimiter_impl(
@@ -184,6 +267,12 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         style: &TextStyle,
         short_fall_em: f64,
     ) -> MathBox {
+        let (c, style, scale) = match self.shown_symbol(c, style) {
+            Ok(shown) => shown,
+            Err(shown) => return shown,
+        };
+        let style = &style;
+        let min_width_du = min_width_du / scale;
         let variants = self.metrics.horizontal_glyph_variants(c, style);
 
         // **P984** — short_fall por chamador (antes: DELIM_SHORT_FALL = 0.1em

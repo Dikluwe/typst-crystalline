@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 902b9d62
+Hash do Código: 78a74750
 
 
 
@@ -970,6 +970,21 @@ equation keeps a descent of at least zero.
 fraction still reserve the space down to the baseline.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Symbol rules at layout (2026-12-26)
+
+**Measurement.** See `realize/recipes.md`, “Show rules over the symbols that math
+creates”. The style check that keeps a coloured element in the math path did not
+know the `math.symbols` style, so with both `show math.primes` and
+`show math.prime` the content left the math path and lost every colour.
+
+**What must hold.** While an element carrying `math.symbols` is laid out, the
+rule results are visible to the elements it draws, and end with it. A wrapper
+that only carries `math.symbols` does not stop a surrounding colour or size from
+being applied in the math path. A symbol rule wins over an element rule around
+it.
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).
 
 ## Stretched glyphs above the baseline (2026-12-26)
 

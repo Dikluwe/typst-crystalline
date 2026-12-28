@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/frac.md
-//! @prompt-hash 1981cd6c
+//! @prompt-hash 5abe3f17
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -27,21 +27,26 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
     ) -> MathBox {
         let mut nodes = Vec::new();
         if num_deparenthesized {
-            nodes.push(Content::MathText("(".into()));
+            nodes.push(self.mark_node('('));
         }
         nodes.push(num.clone());
         if num_deparenthesized {
-            nodes.push(Content::MathText(")".into()));
+            nodes.push(self.mark_node(')'));
         }
-        nodes.push(Content::MathText("/".into()));
+        nodes.push(self.mark_node('/'));
         if denom_deparenthesized {
-            nodes.push(Content::MathText("(".into()));
+            nodes.push(self.mark_node('('));
         }
         nodes.push(den.clone());
         if denom_deparenthesized {
-            nodes.push(Content::MathText(")".into()));
+            nodes.push(self.mark_node(')'));
         }
         self.layout_node(&Content::MathSequence(nodes.into()), style)
+    }
+
+    fn mark_node(&self, mark: char) -> Content {
+        self.symbol_product(mark)
+            .unwrap_or_else(|| Content::MathText(mark.to_string().into()))
     }
 
     pub(super) fn layout_frac_skewed(

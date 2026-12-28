@@ -1,5 +1,5 @@
 # L0 — math/layout/root
-Hash do Código: e1dc719e
+Hash do Código: 3265c6e6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/text-gradient-paint.toml sha256:fa3c28e2415136777f2f215bb4e3e2cf8501a15ecb41b063d5368e232e7ccd4d
@@ -70,3 +70,21 @@ Approved on 2026-12-18 (“Seguir para o pacote B”): vanilla-parity correction
 What must hold: the horizontal bar is emitted by `math_rule` and takes the text stroke (`math/layout/mod.md`).
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Radical under a symbol rule (2026-12-26)
+
+**Vanilla source.** `typst-layout/src/math/radical.rs`: the rule thickness, gap,
+extra ascender and colour of the line come from the radical sign.
+
+**What must hold.** They follow the size and colour that a symbol rule gives the
+radical sign.
+
+**Divergence kept.** With a text in place of the sign, vanilla sizes the frame
+from the sign alone (`crates/typst-layout/src/math/radical.rs`: the descent is the
+sign's height minus the ascent), which assumes that the sign stretched to cover
+the radicand. Measured 2026-12-28: under `#show "√": "!"`,
+`$ sqrt((a + b) / c) $` followed by `#line(length: 100%)`, the line is drawn
+across the denominator. Crystalline keeps room for the radicand
+(`math-root-show-rule-3`, 1.5pt).
+
+Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).
