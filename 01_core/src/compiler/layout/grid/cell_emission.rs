@@ -22,6 +22,24 @@ fn unbreakable_cell(cell: &Content) -> bool {
     }
 }
 
+/// Content placed by the height of its region, which a cut cannot relocate.
+fn placed_by_region_height(cell: &Content) -> bool {
+    let mut found = false;
+    cell.visit_content_static(&mut |content| {
+        if let Content::Align(e) = content {
+            found |= matches!(
+                e.alignment.v,
+                Some(
+                    crate::entities::layout_types::VAlign::Horizon
+                        | crate::entities::layout_types::VAlign::Bottom
+                )
+            );
+        }
+        !found
+    });
+    found
+}
+
 /// Content that vanilla lets overflow its region instead of breaking.
 fn overflows_in_place(cell: &Content) -> bool {
     match cell {
@@ -245,6 +263,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                 && !cells_per_row[row_idx]
                     .iter()
                     .any(|&i| unbreakable_cell(&placed_cells[i].body))
+                && !cells_per_row[row_idx]
+                    .iter()
+                    .any(|&i| placed_by_region_height(&placed_cells[i].body))
                 && routes.is_none()
                 && self.decoration_lines_collector.is_none()
             {
@@ -285,6 +306,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     &produced,
                     origin,
                     row_h,
+                    crate::compiler::text_costs::prevention(&self.chain),
                 )
                 .filter(|_| self.pending_footnote_bodies.len() == notes);
                 if cut.is_none() {

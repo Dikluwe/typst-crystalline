@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/row_pagination.md
-//! @prompt-hash 0408895e
+//! @prompt-hash 72f866b0
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -8,14 +8,15 @@
 
 use super::*;
 use crate::compiler::layout::{helpers::offset_frame_item, html_frame};
-use crate::entities::layout_types::{FrameItem, Pt, TextStyle};
+use crate::entities::layout_types::{FrameItem, Pt, SemanticKind, TextStyle};
 
 /// The lines of one cell, laid out once and handed out region by region.
 pub(super) struct CellLines {
     fill: Option<FrameItem>,
     items: Vec<FrameItem>,
-    /// `(baseline, top)` of each line, in order, at the layout origin.
-    lines: Vec<(f64, f64)>,
+    lines: Vec<Line>,
+    widow: bool,
+    orphan: bool,
     top_pad: f64,
     taken: usize,
 }
@@ -26,20 +27,77 @@ pub(super) struct RowFragments {
     bottom_pad: f64,
 }
 
-fn baseline(item: &FrameItem) -> Option<(f64, Option<&TextStyle>)> {
+struct Line {
+    baseline: f64,
+    top: f64,
+    paragraph: usize,
+    empty: bool,
+}
+
+type Placement<'a> = (f64, Option<(&'a TextStyle, bool)>);
+
+/// Where an item sits and, when it is text, the line it forms.
+fn placement(item: &FrameItem) -> Option<Placement<'_>> {
     match item {
-        FrameItem::Text { pos, style, .. } | FrameItem::TextShaped { pos, style, .. } => {
-            Some((pos.y.0, Some(style)))
+        FrameItem::Text { pos, style, text, .. }
+        | FrameItem::TextShaped { pos, style, text, .. } => {
+            Some((pos.y.0, Some((style, text.is_empty()))))
         }
         FrameItem::TextSeparator { pos, .. } => Some((pos.y.0, None)),
-        FrameItem::TextReplacement { items, .. } => items.iter().find_map(baseline),
-        FrameItem::Semantic { .. }
-        | FrameItem::Group { .. }
+        FrameItem::TextReplacement { items, .. } => items.iter().find_map(placement),
+        FrameItem::Semantic { kind, items, .. } => match kind {
+            SemanticKind::ExplicitLinebreakBoundary | SemanticKind::ParbreakBoundary => {
+                items.iter().find_map(placement).map(|(y, _)| (y, None))
+            }
+            _ => {
+                let mut found: Option<Placement<'_>> = None;
+                for child in items {
+                    let next = placement(child)?;
+                    match found {
+                        Some((y, Some(_))) if next.1.is_some() => {
+                            if (next.0 - y).abs() > 1e-6 {
+                                return None;
+                            }
+                        }
+                        Some((_, Some(_))) => {}
+                        _ => found = Some(next),
+                    }
+                }
+                found
+            }
+        },
+        FrameItem::Group { .. }
         | FrameItem::Link { .. }
         | FrameItem::Glyph { .. }
         | FrameItem::Line { .. }
         | FrameItem::Shape { .. }
         | FrameItem::Image { .. } => None,
+    }
+}
+
+impl CellLines {
+    /// Whether the cell may be cut before line `at`.
+    fn may_cut(&self, at: usize) -> bool {
+        let Some(paragraph) = self.lines.get(at).map(|line| line.paragraph) else {
+            return true;
+        };
+        let start = self.lines[..at]
+            .iter()
+            .rposition(|line| line.paragraph != paragraph)
+            .map_or(0, |i| i + 1);
+        let end = self.lines[at..]
+            .iter()
+            .position(|line| line.paragraph != paragraph)
+            .map_or(self.lines.len(), |i| at + i);
+        let (len, before) = (end - start, at - start);
+        if before == 0 {
+            return true;
+        }
+        let orphan = self.orphan && !self.lines[start + 1].empty;
+        let widow = self.widow && !self.lines[end - 2].empty;
+        !(orphan && widow && len == 3
+            || orphan && before == 1
+            || widow && before == len - 1)
     }
 }
 
@@ -51,13 +109,15 @@ impl RowFragments {
         cells: &[Vec<FrameItem>],
         origin: f64,
         row_h: f64,
+        (widow, orphan): (bool, bool),
     ) -> Option<Self> {
         let mut out = Vec::with_capacity(cells.len());
         let mut lowest = 0.0_f64;
         for produced in cells {
             let mut fill = None;
             let mut items = Vec::new();
-            let mut lines: Vec<(f64, f64)> = Vec::new();
+            let mut lines: Vec<Line> = Vec::new();
+            let mut paragraph = 0;
             for item in produced {
                 if matches!(item, FrameItem::Shape { pos, height, .. }
                     if items.is_empty() && fill.is_none()
@@ -68,21 +128,40 @@ impl RowFragments {
                     continue;
                 }
                 if !html_frame::is_context_marker(item) {
-                    let (y, style) = baseline(item)?;
-                    if let Some(style) = style {
+                    let (y, style) = placement(item)?;
+                    if let Some((style, empty)) = style {
                         let top = y - metrics.text_edges(style.size, style).0 .0;
-                        match lines.iter_mut().find(|line| (line.0 - y).abs() < 1e-6) {
-                            Some(line) => line.1 = line.1.min(top),
-                            None => lines.push((y, top)),
+                        match lines.iter_mut().find(|l| (l.baseline - y).abs() < 1e-6) {
+                            Some(line) => {
+                                line.top = line.top.min(top);
+                                line.empty &= empty;
+                            }
+                            None => {
+                                lines.push(Line { baseline: y, top, paragraph, empty })
+                            }
                         }
                         lowest = lowest.max(y - origin);
                     }
                 }
+                if matches!(
+                    item,
+                    FrameItem::Semantic { kind: SemanticKind::ParbreakBoundary, .. }
+                ) {
+                    paragraph += 1;
+                }
                 items.push(item.clone());
             }
-            lines.sort_by(|a, b| a.0.total_cmp(&b.0));
-            let top_pad = lines.first().map_or(0.0, |line| line.1 - origin);
-            out.push(CellLines { fill, items, lines, top_pad, taken: 0 });
+            lines.sort_by(|a, b| a.baseline.total_cmp(&b.baseline));
+            let top_pad = lines.first().map_or(0.0, |line| line.top - origin);
+            out.push(CellLines {
+                fill,
+                items,
+                lines,
+                widow,
+                orphan,
+                top_pad,
+                taken: 0,
+            });
         }
         let bottom_pad = (row_h - lowest).max(0.0);
         out.iter()
@@ -97,8 +176,11 @@ impl RowFragments {
             .filter_map(|cell| {
                 let rest = &cell.lines[cell.taken..];
                 let first = rest.first()?;
-                let needed = if rest.len() <= 3 { rest.len() } else { 2 };
-                Some(rest[needed - 1].0 - first.1 + cell.top_pad + self.bottom_pad)
+                let needed = (1..rest.len())
+                    .find(|&n| cell.may_cut(cell.taken + n))
+                    .unwrap_or(rest.len());
+                let last = rest[needed - 1].baseline;
+                Some(last - first.top + cell.top_pad + self.bottom_pad)
             })
             .fold(0.0, f64::max)
     }
@@ -114,32 +196,32 @@ impl RowFragments {
         let (mut done, mut content) = (true, 0.0_f64);
         for cell in &mut self.cells {
             let rest = &cell.lines[cell.taken..];
-            let start = rest.first().map_or(0.0, |line| line.1);
+            let start = rest.first().map_or(0.0, |line| line.top);
             let shift = top + cell.top_pad - start;
             let height = |y: f64| y - start + cell.top_pad + self.bottom_pad;
-            let mut fit =
-                rest.iter().take_while(|l| height(l.0) <= available + 1e-6).count();
+            let room = rest
+                .iter()
+                .take_while(|l| height(l.baseline) <= available + 1e-6)
+                .count();
+            let mut fit = room;
             if fit < rest.len() {
-                if rest.len() - fit == 1 {
-                    fit = fit.saturating_sub(1);
-                }
-                if fit == 1 && cell.taken == 0 {
-                    fit = 0;
+                while fit > 0 && !cell.may_cut(cell.taken + fit) {
+                    fit -= 1;
                 }
                 // A region that holds no line would never end the row.
                 if fit == 0 {
-                    fit = 1;
+                    fit = room.max(1);
                 }
                 done &= fit == rest.len();
             }
             let low = if cell.taken == 0 { f64::NEG_INFINITY } else { start };
-            let high = rest.get(fit).map_or(f64::INFINITY, |line| line.1);
-            if let Some(last) = fit.checked_sub(1).map(|i| rest[i].0) {
+            let high = rest.get(fit).map_or(f64::INFINITY, |line| line.top);
+            if let Some(last) = fit.checked_sub(1).map(|i| rest[i].baseline) {
                 content = content.max(height(last));
             }
             let mut items = Vec::new();
             for item in &cell.items {
-                let y = baseline(item).map_or(start, |line| line.0);
+                let y = placement(item).map_or(start, |found| found.0);
                 // A finished cell has nothing left; one without lines is emitted once.
                 let here = if rest.is_empty() {
                     cell.taken == 0
@@ -198,6 +280,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
 #[cfg(test)]
 mod smoke {
     use crate::compiler::layout::{FixedMetrics, Layouter};
+    use crate::entities::elements::align::AlignElem;
+    use crate::entities::layout_types::{Align2D, VAlign};
     use crate::entities::{
         content::Content,
         elements::{
@@ -317,5 +401,59 @@ mod smoke {
         let pages = pages(vec![tall], Some(header), Some(footer));
         assert_eq!(pages.len(), 1, "{pages:?}");
         assert!(pages[0].iter().all(|&y| y <= 90.0), "{pages:?}");
+    }
+
+    fn broken(count: usize, each: usize) -> Content {
+        let mut parts = Vec::new();
+        for paragraph in 0..count {
+            if paragraph > 0 {
+                parts.push(Content::Parbreak);
+            }
+            for line in 0..each {
+                if line > 0 {
+                    parts.push(Content::linebreak());
+                }
+                parts.push(Content::text("w"));
+            }
+        }
+        Content::sequence(parts)
+    }
+
+    #[test]
+    fn a_cell_with_linebreaks_continues_on_the_next_page() {
+        let pages = pages(vec![broken(1, 14)], None, None);
+        assert_eq!(pages.len(), 3, "{pages:?}");
+        assert_eq!(pages.iter().map(Vec::len).sum::<usize>(), 14, "{pages:?}");
+        assert!(pages.iter().flatten().all(|&y| (10.0..=90.0).contains(&y)), "{pages:?}");
+    }
+
+    #[test]
+    fn widows_and_orphans_are_prevented_in_each_paragraph() {
+        let split = |paragraphs, each| {
+            pages(vec![broken(paragraphs, each)], None, None)
+                .iter()
+                .map(Vec::len)
+                .collect::<Vec<_>>()
+        };
+        let whole = split(1, 14);
+        let room = whole[0];
+        for each in [2, 3] {
+            let counts = split(8, each);
+            assert_eq!(counts.iter().sum::<usize>(), 8 * each, "{counts:?}");
+            assert!(counts.len() > 1, "{counts:?}");
+            assert!(
+                counts[..counts.len() - 1].iter().all(|n| n % each == 0),
+                "{counts:?} {room}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_cell_with_bottom_aligned_content_stays_whole() {
+        let body = Content::Align(Arc::new(AlignElem {
+            alignment: Align2D { h: None, v: Some(VAlign::Bottom) },
+            body: broken(1, 14),
+        }));
+        assert_eq!(pages(vec![body], None, None).len(), 1);
     }
 }

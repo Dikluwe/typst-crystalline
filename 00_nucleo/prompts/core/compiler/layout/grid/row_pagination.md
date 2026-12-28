@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/row_pagination
-Hash do Código: b9373630
+Hash do Código: 0318ccca
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -91,3 +91,24 @@ Each place that starts a new page inside a grid closes the borders of the
 region before leaving it.
 
 Prepared on 2026-12-24 after the user's request (“Corrija”): vanilla-parity correction of grid lines and grid set strokes, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Aprovo”).
+
+## Rows with line breaks and paragraphs (2026-12-28)
+
+**Measurement.** Sweep on 2026-12-28 with the pinned vanilla (binary SHA-256 `e36333ee02be…`) and the product of `15605310d3` built from its exported tree (release binary SHA-256 `38916601471d…`): 16 grid and table cells, each at 13 vertical offsets on a 140pt × 120pt page, comparing page and position of every word. 201 of 208 cases differ, 5 have the same words on the same pages and 2 are exact. A cell with a linebreak or a second paragraph is not cut and its remaining lines leave the page: `#grid[L1 \\ … \\ L14]` gives one page with eight lines where vanilla gives two pages with fourteen. The cause is that a line break and a paragraph break reach the cell as `Semantic` items (`01_core/src/compiler/layout/parbreak.rs:28-38`) and `RowFragments` accepts only text items. Reading them as lines is not enough: the boundary carries an empty text at the top of the line that just ended, which would become a line of its own.
+
+**Decided behavior.** A boundary item (`ExplicitLinebreakBoundary`, `ParbreakBoundary`) gives a position and no line; it travels with the line it closes. A `ParbreakBoundary` ends a paragraph. An empty text outside a boundary is an empty line and counts. Any other `Semantic` item counts as one line when its text sits on a single baseline, and otherwise keeps the row whole. Widow and orphan prevention is decided for each paragraph, with the flags of `text.costs` in force at the grid: with prevention, a paragraph of three lines is not cut, the first line of a paragraph is not left alone when its second line has text, and its last line is not carried alone when the line before it has text. A region that holds no line of a cell is left only when no other cut is possible.
+
+**Rules touched.** Each with its vanilla origin, the edges probed, (1) what it is and (2) whether the user controls it.
+
+| Rule | Vanilla | Edges | (1) What it is | (2) User control |
+|---|---|---|---|---|
+| A breakable `auto` row is cut across regions, whatever its cells hold | `typst-layout/src/grid/layouter.rs:1149` | two and three pages, several cells, header, footer, inset, gutter, page columns | rule | yes, `breakable: false` |
+| A row that spans an `auto` track is breakable by default | `typst-library/src/layout/grid/resolve.rs:1955` | `breakable: false` | rule | yes |
+| Widows and orphans are prevented per paragraph; three lines stay together | `typst-layout/src/flow/collect.rs:196-230` | paragraphs of one to four lines, linebreaks, empty lines | mechanism is a rule; the default costs are an arbitrary choice | yes, `set text(costs: ..)`; in part here, since costs set inside a cell are not read |
+| Spacing between paragraphs is dropped at the top of a region | `typst-layout/src/flow/distribute.rs:219-228` | cut at a paragraph boundary | rule | in part, through `par(spacing: ..)` elsewhere |
+| A row moves to the next region when a cell would leave its first region empty | `typst-layout/src/grid/layouter.rs:1338-1355` | a short cell beside a long one | unknown: the code comment calls it a hack for tags | no |
+
+**Limits.** These keep the row whole: lists, enums, nested grids and other content that reaches the cell as a group; shapes, images, blocks, strokes, underlines and links; footnotes; row spans; sub-frames; header and footer rows; and page columns. A cell holding content aligned to the middle or bottom is also kept whole: its position depends on the height of the region, and the product already loses the text that follows such a block (`grid-breaking-expand-vertically`). A repeated header or footer does not move a first row that has room for a single line, as before for wrapped text.
+
+Prepared on 2026-12-28 at the user's request (“Quebra de linha”): vanilla-parity correction of the pagination of grid and table rows, without a protected contract or pipeline phase change.
+
