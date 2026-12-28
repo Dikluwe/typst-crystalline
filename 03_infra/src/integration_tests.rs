@@ -7273,3 +7273,92 @@ mod multiline_sign_row_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod lost_formula_content_tests {
+    use crate::world::SystemWorld;
+    use typst_core::contracts::world::World;
+
+    fn text(src: &str) -> String {
+        let dir = std::env::temp_dir().join(format!(
+            "lost-formula-content-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world = SystemWorld::new(&dir, "main.typ").unwrap();
+        let source = world.source(world.main()).unwrap();
+        let (module, _) = crate::pipeline::eval_to_module_with_sink(&world, &source);
+        let module = module.unwrap();
+        let content = module.content().unwrap();
+        let intr =
+            typst_core::compiler::introspect::introspect_with_introspector(content);
+        let (expanded, intr) = crate::pipeline::expand_context_blocks_and_reintrospect(
+            content.clone(),
+            &intr,
+            &world,
+            &source,
+        )
+        .unwrap();
+        let doc = typst_core::compiler::layout::layout_with_introspector(&expanded, intr);
+        doc.pages
+            .iter()
+            .map(|page| page.plain_text())
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    #[test]
+    fn a_math_name_inside_a_function_is_not_taken_from_the_standard_library() {
+        for name in ["circle", "underline", "overline"] {
+            let inside = format!("#let f(c) = ${name}(#c)$\n#f[x]");
+            let outside = format!("#let c = [x]\n${name}(#c)$");
+            assert_eq!(text(&inside), text(&outside), "{name}");
+        }
+        assert_eq!(text("#{ let g = () => $circle(z)$; g() }"), text("$circle(z)$"));
+    }
+
+    #[test]
+    fn a_user_binding_still_wins_inside_a_function() {
+        let src = "#let circle = [USER]\n#let f() = $circle$\n#f()";
+        assert!(text(src).contains("USER"), "{:?}", text(src));
+    }
+
+    #[test]
+    fn an_empty_vector_keeps_its_delimiters() {
+        assert_eq!(text("$vec()$"), text("$mat()$"));
+        assert!(!text("$vec()$").trim().is_empty());
+    }
+
+    #[test]
+    fn a_reference_inside_a_formula_is_resolved() {
+        let set = "#set heading(numbering: \"1\")\n= H <h>\n";
+        let inside = text(&format!("{set}$a #[@h]$"));
+        assert!(inside.contains("Section"), "{inside:?}");
+        assert!(!inside.contains("@h"), "{inside:?}");
+    }
+
+    #[test]
+    fn a_figure_inside_a_formula_stays_on_the_page() {
+        let painted = text("A $#figure([x], caption: [y])$ B");
+        assert!(painted.contains('y') && painted.contains('B'), "{painted:?}");
+        let dir = std::env::temp_dir()
+            .join(format!("lost-formula-figure-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("main.typ"), "A $#figure([x], caption: [y])$ B").unwrap();
+        let world = SystemWorld::new(&dir, "main.typ").unwrap();
+        let source = world.source(world.main()).unwrap();
+        let (module, _) = crate::pipeline::eval_to_module_with_sink(&world, &source);
+        let doc =
+            typst_core::compiler::layout::layout(module.unwrap().content().unwrap());
+        let dump = format!("{:?}", doc.pages[0].items);
+        assert!(!dump.contains("inf"), "{dump}");
+        for item in doc.pages[0].items.iter() {
+            if let typst_core::entities::layout_types::FrameItem::Text { pos, .. } = item
+            {
+                assert!(pos.x.val() < 200.0, "{dump}");
+            }
+        }
+    }
+}

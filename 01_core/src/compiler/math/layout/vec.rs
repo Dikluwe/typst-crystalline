@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/vec.md
-//! @prompt-hash d46885bc
+//! @prompt-hash b6cc1a16
 //! @layer L1
 //! @updated 2026-09-01
 //!
@@ -21,14 +21,6 @@ pub(super) fn layout<M: FontMetrics>(
 ) -> MathBox {
     // O vetor vazio conserva identidade no conteúdo, mas não materializa
     // delimitadores nem caixa geométrica.
-    if elem.children.is_empty() {
-        return MathBox {
-            width: 0.0,
-            ascent: 0.0,
-            descent: 0.0,
-            items: vec![],
-        };
-    }
 
     let mut options = MathVecOptions {
         delim: elem.delim,

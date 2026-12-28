@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/call_fallback.md
-//! @prompt-hash b3527f08
+//! @prompt-hash b1b01fba
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -34,10 +34,14 @@ pub(super) fn eval_math_call_fallback(
             _ => None,
         }
     } else {
-        let math_binding = scopes.base.and_then(|base| match base.global.get("math") {
-            Some(Value::Module(module)) => module.scope().get(&name).cloned(),
-            _ => None,
-        });
+        let math_binding = scopes
+            .base
+            .and_then(|base| base.global.get("math"))
+            .or_else(|| scopes.captured.as_ref().and_then(|c| c.get("math")))
+            .and_then(|math| match math {
+                Value::Module(module) => module.scope().get(&name).cloned(),
+                _ => None,
+            });
         scopes
             .get_local(&name)
             .cloned()

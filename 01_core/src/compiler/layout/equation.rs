@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash 34b43705
+//! @prompt-hash 87bb6ef9
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -212,6 +212,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             callback_pass,
         )
         .with_image_sizer(&self.sizer, self.available_width())
+        .with_introspector(self.introspector)
         .with_rows_starting_right(
             super::paragraph::chain_direction(&self.chain)
                 == crate::entities::dir::Dir::RTL,

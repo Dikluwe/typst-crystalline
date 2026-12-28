@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/scopes.md
-//! @prompt-hash d9d7519c
+//! @prompt-hash 8084ce36
 //! @layer L1
 //! @updated 2026-10-08
 
@@ -95,7 +95,7 @@ impl<'a> Scopes<'a> {
         };
         if let Some(cap) = capture_overlay {
             for (name, binding) in cap.iter() {
-                s.define(name, binding.value().clone());
+                s.define_binding(name, binding.clone());
             }
         }
         for scope in &self.scopes {
@@ -189,12 +189,11 @@ impl<'a> Scopes<'a> {
                 return Some(v);
             }
         }
-        if let Some(cap) = &self.captured {
-            if let Some(v) = cap.get(name) {
-                return Some(v);
-            }
-        }
-        None
+        self.captured
+            .as_ref()?
+            .get_binding(name)
+            .filter(|binding| !binding.is_standard())
+            .map(|binding| binding.value())
     }
 
     /// **P780** — `true` se `name` existe em `base.global` (stdlib), usado
@@ -203,6 +202,11 @@ impl<'a> Scopes<'a> {
     /// para resolução (ver `get_local`).
     pub fn has_global(&self, name: &str) -> bool {
         self.base.is_some_and(|base| base.global.get(name).is_some())
+            || self.captured.as_ref().is_some_and(|captured| {
+                captured
+                    .get_binding(name)
+                    .is_some_and(|binding| binding.is_standard())
+            })
     }
 
     /// P715 — acesso mutável a um binding existente, para atribuição (`x = v`,

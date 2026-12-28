@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/call_fallback
-Hash do Código: 2657aea6
+Hash do Código: 8f6c7617
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -130,3 +130,10 @@ Limits: names found only in the global scope keep resolving there, as at base, r
 After (uncommitted working tree on `a12eeca9bf`, files `00_nucleo/prompts/core/compiler/eval/math/call_fallback.md`, `00_nucleo/prompts/core/compiler/math/layout/{attach,accent,math_accent_layout_tests}.md`, `01_core/src/compiler/eval/math/call_fallback.rs` and `01_core/src/compiler/math/layout/{attach,accent,math_accent_layout_tests}.rs`; release binary SHA-256 prefix `2ae7ccec23493a7c`, against the base binary `621137b66eaee7f8` built from the code of `a12eeca9bf`; full upstream suite, 2026-12-22 14:42–14:43 UTC−3), for this section and the sections of the same date in `attach.md` and `accent.md`: `math-accent-bottom-wide-base` and `math-accent-bottom-cramped` now match vanilla; `math-accent-superscript`, `math-accent-bottom`, `math-accent-bottom-high-base` and `math-accent-bottom-sized` go from page-size differences to near (6, 15, 13 and 2 px); `math-accent-bottom-subscript` goes from 26 to 6 px; `math-accent-sym-call`, `math-accent-nested` and `issue-6170-equation-stroke` lose their page-size differences (53, 36 and 49 px left). No test changes class for the worse. The dotless forms of `math-accent-dotless` still differ: vanilla shapes them with the font's `dtls` OpenType feature, which this package does not add.
 
 Approved on 2026-12-22 (“Continue”): vanilla-parity correction of math name resolution and accented script bases, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Lost formula content (2026-12-28)
+
+Inside a function the standard scope is not `scopes.base` but the captured
+snapshot, so a bare math call such as `circle(z)` resolved to the global shape.
+The `math` module is found in the base scope or in the captured standard
+binding. A user binding named `math` still does not replace it.

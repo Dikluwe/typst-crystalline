@@ -1,5 +1,5 @@
 # L0 — math/layout/vec
-Hash do Código: 76df9d0b
+Hash do Código: fdcbb9a6
 
 
 Núcleos Tekt:
@@ -26,8 +26,8 @@ mechanics; vector decisions remain here.
 Apply Left/Center/Right. The existing direction-limited projection uses
 Start→Left and End→Right while retaining the original alignment in the
 carrier; this does not establish complete direction-aware parity.
-Zero children returns a zero-size box before adding delimiters, not a
-present empty row.
+Zero children has no row; the delimiters are still drawn, as for an empty
+matrix (`$vec()$` shows `()` in the pinned vanilla).
 
 Gap applies only between rows. Its percentage base is the effective available
 region height supplied by the contextual MathLayouter, never final page height,
@@ -67,3 +67,9 @@ Approved on 2026-12-23 (“Sim, pacote gap/delim”): vector set rules apply as 
 When any element has an alignment point, the elements are composed as one matrix column (`compose_aligned_columns`), alternating right and left. Without points the layout is unchanged. See `matrix.md`, section of 2026-12-24.
 
 Approved on 2026-12-24 (“Sim, pacote do alinhamento”): alignment points in matrices, vectors and cases follow vanilla; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Lost formula content (2026-12-28)
+Measured at `94aa75b165` (clean export) against the pinned vanilla; probes in
+`recuperacao-2026-12-27/levantamento-math`. Internal parity correction under
+ADR-0127 continuous flow.
+The former early zero-size return lost the delimiters of `$vec()$`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/world_types.md
-//! @prompt-hash 240492e6
+//! @prompt-hash 5b1fe151
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -105,7 +105,8 @@ impl Library {
 
     /// Construtor usado pelo bootstrap real do avaliador
     /// (`eval/mod.rs`, `eval/modules.rs`).
-    pub fn with_global(global: super::scope::Scope) -> Self {
+    pub fn with_global(mut global: super::scope::Scope) -> Self {
+        global.mark_standard();
         Self { global }
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/scope.md
-//! @prompt-hash ddccf16f
+//! @prompt-hash 6ed5f8e4
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -32,11 +32,16 @@ pub enum Capturer {
 #[derive(Debug, Clone)]
 pub struct Binding {
     value: Value,
+    standard: bool,
 }
 
 impl Binding {
     pub fn new(value: Value) -> Self {
-        Self { value }
+        Self { value, standard: false }
+    }
+
+    pub fn is_standard(&self) -> bool {
+        self.standard
     }
 
     pub fn value(&self) -> &Value {
@@ -83,6 +88,16 @@ impl Scope {
     /// (mantendo a posição na ordem de inserção).
     pub fn define(&mut self, name: impl Into<String>, value: Value) {
         Arc::make_mut(&mut self.map).insert(name.into(), Binding::new(value));
+    }
+
+    pub fn define_binding(&mut self, name: impl Into<String>, binding: Binding) {
+        Arc::make_mut(&mut self.map).insert(name.into(), binding);
+    }
+
+    pub fn mark_standard(&mut self) {
+        for binding in Arc::make_mut(&mut self.map).values_mut() {
+            binding.standard = true;
+        }
     }
 
     pub fn get(&self, name: &str) -> Option<&Value> {

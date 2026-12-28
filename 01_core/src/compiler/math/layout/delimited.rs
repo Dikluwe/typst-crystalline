@@ -238,6 +238,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             callback_pass: Some(&pass),
             region_width: self.region_width,
             image_sizer: self.image_sizer,
+            introspector: self.introspector,
             cancel_occurrence: std::cell::Cell::new(0),
             mid_target_pt: std::cell::Cell::new(None),
             rows_start_right: self.rows_start_right,

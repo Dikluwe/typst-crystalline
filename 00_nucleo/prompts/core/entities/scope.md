@@ -1,5 +1,5 @@
 # Prompt L0 — entities/scope
-Hash do Código: c5a23adc
+Hash do Código: f32b51b5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-root-retention.toml sha256:08e9f23ba773c1fd5ed43bf67a985c2593f0c002b0fb6084ef9f883a0ef020c7
@@ -131,3 +131,16 @@ features. Current adoption uses disk-backed task targets, one Cargo job,12GiB AS
 to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
+
+## Lost formula content (2026-12-28)
+Measured at `94aa75b165` (clean export) against the pinned vanilla; probes in
+`recuperacao-2026-12-27/levantamento-math`. Internal parity correction under
+ADR-0127 continuous flow.
+A closure snapshot flattens the standard library into its captured scope, so
+`$circle(c)$` inside a function drew the standard shape and `underline`/
+`overline` took the text decorations. `Binding` therefore also records whether
+it is a standard binding. `Scope::mark_standard` marks every binding present,
+`Scope::define_binding` inserts a binding keeping that record, and
+`Binding::is_standard` reads it. `define` always inserts a non-standard binding,
+so a user definition, import or parameter shadows the standard name. Clone keeps
+the record. Order, replacement, values and identities are unchanged.

@@ -1,5 +1,5 @@
 # L0 — scopes
-Hash do Código: 49b45193
+Hash do Código: 03de283b
 
 
 **Layer:** L1
@@ -106,3 +106,13 @@ repeatable capture-workload benefit and no meaningful control regression.
 Validate dev/release builds, pertinent core/infra suites, lint and this owner's
 restricted resealing. The original numbered priority is historical provenance,
 not a current organization criterion.
+
+## Lost formula content (2026-12-28)
+Measured at `94aa75b165` (clean export) against the pinned vanilla; probes in
+`recuperacao-2026-12-27/levantamento-math`. Internal parity correction under
+ADR-0127 continuous flow.
+`get_local` skips standard bindings of the captured scope, so a mathematical
+name inside a function resolves as at top level (local or user binding, then the
+math scope). `has_global` also answers true for a captured standard binding, so
+the diagnostic hint does not change inside functions. The snapshot keeps each
+captured binding's standard record; `get` and code-mode lookup are unchanged.

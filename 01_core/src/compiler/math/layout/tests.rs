@@ -9949,7 +9949,7 @@ fn p1292_c_vec_gap_percentual_usa_altura_finita_da_regiao() {
 }
 
 #[test]
-fn p1292_c_vec_auto_preserva_gap_absoluto_e_zero_children_zero_box() {
+fn p1292_c_vec_auto_preserva_gap_absoluto_e_zero_children_keeps_delimiters() {
     use super::callbacks::MathCallbackPassState;
     use crate::entities::elements::math_vec::MathVecExplicit;
     use crate::entities::layout_types::{HAlign, Length};
@@ -9993,10 +9993,8 @@ fn p1292_c_vec_auto_preserva_gap_absoluto_e_zero_children_zero_box() {
     );
 
     let empty = layouter.layout_node(&Content::math_vec(vec![]), &style);
-    assert_eq!(
-        (empty.width, empty.ascent, empty.descent, empty.items.len()),
-        (0.0, 0.0, 0.0, 0)
-    );
+    assert!(empty.width > 0.0);
+    assert_eq!(empty.items.len(), 2);
 }
 
 // Sonda dos `.typ` locais: a identidade autoral deve sobreviver às peças

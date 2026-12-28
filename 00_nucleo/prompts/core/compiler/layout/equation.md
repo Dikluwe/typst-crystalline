@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: d041c9f4
+Hash do Código: f8e770d1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -711,3 +711,10 @@ line or a number on the last line, measured from that line's baseline.
 enlarge it.
 
 Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).
+
+## Lost formula content (2026-12-28)
+Measured at `94aa75b165` (clean export) against the pinned vanilla; probes in
+`recuperacao-2026-12-27/levantamento-math`. Internal parity correction under
+ADR-0127 continuous flow.
+The equation passes the Layouter's introspector to `MathLayouter`, so external
+content in the formula resolves references against the document.

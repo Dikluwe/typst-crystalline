@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash e8f0c7b3
+//! @prompt-hash f71e7bdb
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -841,6 +841,17 @@ fn is_markup_text(content: &Content) -> bool {
     matches!(body, Content::Text(_))
 }
 
+fn is_reference(content: &Content) -> bool {
+    let body = content.source_body();
+    if let Content::Styled(styled) = body {
+        return is_reference(&styled.body);
+    }
+    if let Content::Realized(done) = body {
+        return is_reference(&done.visual);
+    }
+    matches!(body, Content::Ref(_))
+}
+
 fn needs_external_layout(content: &Content) -> bool {
     match content.source_body() {
         Content::Equation(_)
@@ -864,6 +875,8 @@ fn needs_external_layout(content: &Content) -> bool {
             !matches!(e.body.source_body(), Content::Equation(_))
                 && needs_external_layout(&e.body)
         }
+        Content::Ref(_) | Content::Cite(_) => true,
+        Content::Realized(e) => needs_external_layout(&e.visual),
         Content::Sequence(items) => items.iter().any(needs_external_layout),
         // **P1027** — `Styled` que carrega propriedades de texto que o catch-all
         // de math não consegue aplicar (ele chama `layout_text_node` com o
@@ -927,7 +940,6 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::MathOverbracket(_)
         | Content::MathOverparen(_)
         | Content::MathOvershell(_)
-        | Content::Realized(_)
         | Content::Repeat(_)
         | Content::MathAlignPoint(_)
         | Content::Linebreak(_)
@@ -944,7 +956,6 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::MathOp(_)
         | Content::MathStyled(_)
         | Content::Label(_)
-        | Content::Ref(_)
         | Content::CounterDisplay(_)
         | Content::CounterUpdate(_)
         | Content::Outline(_)
@@ -974,7 +985,6 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::Colbreak(_)
         | Content::TableCell(_)
         | Content::Bibliography(_)
-        | Content::Cite(_)
         | Content::Footnote(_)
         | Content::FootnoteEntry(_)
         | Content::TableHeader(_)
@@ -1208,6 +1218,8 @@ pub struct MathLayouter<'a, M: FontMetrics> {
     pub(super) callback_pass: Option<&'a callbacks::MathCallbackPassState>,
     pub(super) region_width: f64,
     pub(super) image_sizer: Option<&'a dyn crate::entities::image_sizer::ImageSizer>,
+    pub(super) introspector:
+        Option<comemo::Tracked<'a, dyn crate::entities::introspector::Introspector + 'a>>,
     pub(super) cancel_occurrence: Cell<usize>,
     /// Meta vertical transitória herdada pelo `math.mid` do `math.lr` mais próximo.
     pub(super) mid_target_pt: Cell<Option<f64>>,
@@ -1231,6 +1243,7 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             callback_pass: None,
             region_width: f64::INFINITY,
             image_sizer: None,
+            introspector: None,
             cancel_occurrence: Cell::new(0),
             mid_target_pt: Cell::new(None),
             rows_start_right: false,
@@ -1250,6 +1263,17 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
     ) -> Self {
         self.image_sizer = Some(sizer);
         self.region_width = region_width;
+        self
+    }
+
+    pub(in crate::compiler) fn with_introspector(
+        mut self,
+        introspector: comemo::Tracked<
+            'a,
+            dyn crate::entities::introspector::Introspector + 'a,
+        >,
+    ) -> Self {
+        self.introspector = Some(introspector);
         self
     }
 
@@ -2194,6 +2218,9 @@ pub(super) fn flatten_math_sequence_nodes(nodes: &[Content], out: &mut Vec<Conte
                 out.extend(
                     text.graphemes(true).map(|cluster| Content::Symbol(cluster.into())),
                 );
+            }
+            Content::Sequence(children) if children.iter().any(is_reference) => {
+                out.push(node.clone())
             }
             Content::Sequence(children)
                 if children.iter().all(|child| {

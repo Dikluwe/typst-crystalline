@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/external_bridge.md
-//! @prompt-hash 913b2398
+//! @prompt-hash 0d49ef22
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -75,12 +75,38 @@ fn geometry_items(items: &[FrameItem]) -> Vec<FrameItem> {
         .collect()
 }
 
-fn is_image(content: &Content) -> bool {
+fn leftmost(items: &[FrameItem]) -> Option<f64> {
+    items
+        .iter()
+        .filter_map(|item| match item {
+            FrameItem::Group { pos, items, .. } => {
+                leftmost(items).map(|x| pos.x.val() + x)
+            }
+            FrameItem::Link { items, .. }
+            | FrameItem::Semantic { items, .. }
+            | FrameItem::TextReplacement { items, .. } => leftmost(items),
+            FrameItem::TextSeparator { .. }
+            | FrameItem::Text { .. }
+            | FrameItem::TextShaped { .. }
+            | FrameItem::Glyph { .. }
+            | FrameItem::Shape { .. }
+            | FrameItem::Line { .. }
+            | FrameItem::Image { .. } => {
+                Some(crate::compiler::layout::helpers::item_pos(item).0)
+            }
+        })
+        .reduce(f64::min)
+}
+
+fn needs_region_width(content: &Content) -> bool {
     let body = content.source_body();
     if let Content::Located(located) = body {
-        return is_image(&located.body);
+        return needs_region_width(&located.body);
     }
-    matches!(body, Content::Image(_))
+    if let Content::Realized(done) = body {
+        return needs_region_width(&done.visual);
+    }
+    matches!(body, Content::Image(_) | Content::Figure(_))
 }
 
 fn is_decoration(content: &Content) -> bool {
@@ -131,9 +157,10 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         let metrics_dyn: &dyn FontMetrics = self.metrics;
         let intr = TagIntrospector::empty();
         let intr_dyn: &dyn Introspector = &intr;
+        let introspector = self.introspector.unwrap_or_else(|| intr_dyn.track());
         let sizer: &dyn ImageSizer = self.image_sizer.unwrap_or(&NullImageSizer);
         let mut layouter =
-            Layouter::new(metrics_dyn, sizer, style.size.val(), intr_dyn.track());
+            Layouter::new(metrics_dyn, sizer, style.size.val(), introspector);
 
         // 2. Cadeia reconstruída dos campos de `TextStyle` com variante
         //    `Style` correspondente (os dois lados existem); `font`/`weight`
@@ -149,7 +176,11 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             content,
             SubLayoutRegion {
                 origin_x: 0.0,
-                width: if is_image(content) { self.region_width } else { f64::INFINITY },
+                width: if needs_region_width(content) {
+                    self.region_width
+                } else {
+                    f64::INFINITY
+                },
                 height: None,
                 align_rtl: false,
                 unconstrained_height: true,
@@ -159,14 +190,23 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         // Locatable elements parity (2026-12-04): the temporary Layouter's
         // position markers index its own captures; outside it they would
         // overwrite unrelated positions of the document.
-        self.compose_external(
+        let mut composed = self.compose_external(
             content,
             style,
             height,
             layouter.last_sub_frame_width,
             geometry_items(&items),
             false,
-        )
+        );
+        if needs_region_width(content) {
+            let left = leftmost(&composed.items).unwrap_or(0.0);
+            composed.items = composed
+                .items
+                .into_iter()
+                .map(|item| offset_item(item, Pt(-left), Pt(0.0)))
+                .collect();
+        }
+        composed
     }
 
     pub(super) fn compose_external(

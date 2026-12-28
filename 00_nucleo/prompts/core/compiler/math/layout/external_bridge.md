@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/external_bridge
-Hash do Código: 5ca25950
+Hash do Código: 8e9891f4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
@@ -177,3 +177,19 @@ source and classification: see “Decorated markup text in a formula
 (2026-12-25)” in `00_nucleo/prompts/core/compiler/math/layout/mod.md`.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Lost formula content (2026-12-28)
+Measured at `94aa75b165` (clean export) against the pinned vanilla; probes in
+`recuperacao-2026-12-27/levantamento-math`. Internal parity correction under
+ADR-0127 continuous flow.
+`#[@h]`, `#ref(<h>)` and figure captions inside a formula were lost or printed
+raw because the temporary Layouter received an empty introspector. It now
+receives the document introspector carried by `MathLayouter`; without one it
+keeps the empty introspector. Position markers stay filtered and the temporary
+Layouter still publishes nothing to the document. Footnotes inside a formula are
+not covered by this package.
+A figure inside a formula centered itself in an infinite width and wrote `inf`
+into the PDF, which dropped the rest of the page. Like an image, a figure (also
+realized or located) receives the region width.
+The figure then centers itself in that width, so its items are moved back to the
+start of the box: inside a formula it occupies only its own width.

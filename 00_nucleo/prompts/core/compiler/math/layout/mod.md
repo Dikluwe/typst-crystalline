@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 78a74750
+Hash do Código: d2004b23
 
 
 
@@ -1003,3 +1003,15 @@ Parity correction, continuous flow (ADR-0127).
 glyph items as well as from text items.
 
 Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).
+
+## Lost formula content (2026-12-28)
+Measured at `94aa75b165` (clean export) against the pinned vanilla; probes in
+`recuperacao-2026-12-27/levantamento-math`. Internal parity correction under
+ADR-0127 continuous flow.
+`MathLayouter` carries the optional document introspector, set by the internal
+builder `with_introspector` and read only by the external content bridge.
+References and citations are external content (only the Layouter resolves
+them). A realized carrier is classified by its visual content. A sequence that
+holds a prepared reference stays whole when flattened, because the context
+block that yields its supplement and the reference must reach the same
+Layouter.
