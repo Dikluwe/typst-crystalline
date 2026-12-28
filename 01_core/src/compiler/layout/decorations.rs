@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/decorations.md
-//! @prompt-hash c356dfb3
+//! @prompt-hash 565b6d87
 //! @layer L1
 //! @updated 2026-06-19
 //!
@@ -10,8 +10,9 @@
 //! function recebe `&Content` e re-match interno. Content-preserving.
 
 use crate::entities::content::Content;
-use crate::entities::layout_types::{Color, FrameItem, Length, Point, Pt};
+use crate::entities::layout_types::{Color, FrameItem, Length, Point, Pt, TextStyle};
 use crate::entities::paint::Paint;
+use unicode_script::{Script, UnicodeScript};
 
 use super::{DecoSegment, FontMetrics, ImageSizer, Layouter};
 
@@ -62,11 +63,17 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         .map(Paint::from)
         .or(super::text::effective_style(layouter).fill);
     let underline = matches!(content, Content::Underline(_));
+    let geometry = if underline {
+        RunGeometry::Underline { offset, extent }
+    } else {
+        RunGeometry::Fixed { offset: offset_pt, extent: extent_pt, thickness }
+    };
 
     // P286 — snapshot inicial + activa collector.
     let initial_line_len = layouter.regions.current.current_line.len();
     let initial_committed_len = layouter.regions.current.current_items.len();
     let initial_pages = layouter.pages.len();
+    let flat_body = flat_flow(layouter) && flat_text_body(body);
     let material_prefix =
         super::html_frame::items_have_material(&layouter.regions.current.current_line);
     let cursor_x_initial = layouter.regions.current.cursor_x;
@@ -87,6 +94,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     // actual local text runs own decoration paint and can provide run bounds.
     let current = &layouter.regions.current;
     let committed = current.current_items.get(initial_committed_len..);
+    let committed_prefix_survives = committed.is_some();
     let same_page = layouter.pages.len() == initial_pages;
     let no_outer_flush = same_page
         && (initial_line_len == 0 || material_prefix)
@@ -113,11 +121,6 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     if no_outer_flush && (underline || mixed) {
         let line = &current.current_line[initial_line_len..];
         if inline_runs_supported(line) && has_inline_text(line) {
-            let geometry = if underline {
-                RunGeometry::Underline { offset, extent }
-            } else {
-                RunGeometry::Fixed { offset: offset_pt, extent: extent_pt, thickness }
-            };
             let paint = decoration_runs(
                 &mut layouter.regions.current.current_line[initial_line_len..],
                 &layouter.metrics,
@@ -131,6 +134,22 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             }
             return;
         }
+    }
+
+    if flat_body
+        && !no_outer_flush
+        && !segments.is_empty()
+        && flat_flow(layouter)
+        && paint_committed_runs(
+            layouter,
+            initial_pages,
+            initial_committed_len + initial_line_len,
+            &stroke,
+            geometry,
+            color.as_ref(),
+        )
+    {
+        return;
     }
 
     let completed_flow = underline
@@ -147,7 +166,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         uniform_closed_frame_text(
             &layouter.regions.current.current_items[initial_committed_len..],
         )
-    } else if underline && !material_prefix && same_page && committed.is_some() {
+    } else if underline && !material_prefix && same_page && committed_prefix_survives {
         uniform_multiline_text(
             layouter.regions.current.current_items[initial_committed_len..]
                 .iter()
@@ -232,6 +251,129 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             layouter.regions.current.current_line.push(paint);
         }
     }
+}
+
+fn flat_flow<M: FontMetrics, S: ImageSizer>(layouter: &Layouter<M, S>) -> bool {
+    !layouter.column_mode
+        && layouter.page_columns.is_none()
+        && layouter.regions.cell.is_none()
+        && layouter.link_capture.active.is_empty()
+        && layouter.chain.custom("par.line.numbering").is_none()
+        && layouter.pending_par_line_numbering.is_empty()
+        && layouter.pending_repeats.is_empty()
+        && layouter.piece_alignment.is_none()
+        && layouter.regions.current.pending_fr.is_empty()
+        && layouter.floats_pending.is_empty()
+        && layouter.pending_cell_tails.is_empty()
+        && layouter.pending_footnote_bodies.is_empty()
+}
+
+fn flat_text_body(body: &Content) -> bool {
+    if let Content::Source(source) = body {
+        return flat_text_body(&source.body);
+    }
+    if let Content::Located(located) = body {
+        return flat_text_body(&located.body);
+    }
+    if let Content::Realized(realized) = body {
+        return flat_text_body(&realized.visual);
+    }
+    if let Content::Styled(styled) = body {
+        return !styled.styles.delta().custom.iter().any(|(key, _)| {
+            key.as_str().starts_with("par.line.") || key.as_str() == "par.justify"
+        }) && flat_text_body(&styled.body);
+    }
+    if let Content::Sequence(parts) = body {
+        return parts.iter().all(flat_text_body);
+    }
+    if let Content::Par { body, .. } = body {
+        return flat_text_body(body);
+    }
+    matches!(
+        body,
+        Content::Empty
+            | Content::Text(_)
+            | Content::Space
+            | Content::SpaceFromNewline
+            | Content::Linebreak(_)
+            | Content::Pagebreak(_)
+            | Content::Parbreak
+    )
+}
+
+fn flat_run_items(items: &[FrameItem]) -> bool {
+    use crate::entities::layout_types::SemanticKind;
+    items.iter().all(|item| {
+        super::html_frame::is_context_marker(item)
+            || match item {
+                FrameItem::Text { text, style, .. } => ltr_run(text, style),
+                FrameItem::TextSeparator { style, .. } => style.tracking.is_none(),
+                FrameItem::Semantic {
+                    kind: SemanticKind::ExplicitLinebreakBoundary,
+                    items,
+                    ..
+                } => !has_inline_text(items),
+                FrameItem::Semantic { .. }
+                | FrameItem::Group { .. }
+                | FrameItem::Link { .. }
+                | FrameItem::TextReplacement { .. }
+                | FrameItem::TextShaped { .. }
+                | FrameItem::Glyph { .. }
+                | FrameItem::Line { .. }
+                | FrameItem::Shape { .. }
+                | FrameItem::Image { .. } => false,
+            }
+    })
+}
+
+fn paint_committed_runs<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut Layouter<M, S>,
+    first_page: usize,
+    first_item: usize,
+    stroke: &Option<Color>,
+    geometry: RunGeometry,
+    fallback: Option<&Paint>,
+) -> bool {
+    let pages = &mut layouter.pages[first_page..];
+    let current = &mut layouter.regions.current;
+    let current_start = if pages.is_empty() { first_item } else { 0 };
+    let Some(items) = current.current_items.get(current_start..) else { return false };
+    if !flat_run_items(items)
+        || !flat_run_items(&current.current_line)
+        || !pages.iter().enumerate().all(|(index, page)| {
+            let start = if index == 0 { first_item } else { 0 };
+            page.items.get(start..).is_some_and(flat_run_items)
+        })
+    {
+        return false;
+    }
+    if pages.is_empty() {
+        if stroke.is_some() {
+            return false;
+        }
+        match inherited_paint(items.iter().chain(&current.current_line)) {
+            InheritedPaint::Uniform(fill) if fill != fallback => {}
+            InheritedPaint::Mixed => {}
+            InheritedPaint::Empty | InheritedPaint::Uniform(_) => return false,
+        }
+    }
+
+    let metrics = &layouter.metrics;
+    for (index, page) in pages.iter_mut().enumerate() {
+        let start = if index == 0 { first_item } else { 0 };
+        let paint = decoration_runs(&mut page.items[start..], metrics, stroke, geometry);
+        page.items.extend(paint);
+    }
+    let paint = decoration_runs(
+        &mut current.current_items[current_start..],
+        metrics,
+        stroke,
+        geometry,
+    );
+    current.current_items.extend(paint);
+    let paint = decoration_runs(&mut current.current_line, metrics, stroke, geometry);
+    current.current_line.extend(paint);
+    true
 }
 
 enum InheritedPaint<'a> {
@@ -429,15 +571,7 @@ fn inline_runs_supported(items: &[FrameItem]) -> bool {
             return true;
         }
         match item {
-            FrameItem::Text { text, style, .. } => {
-                text.is_ascii()
-                    && !text.chars().any(char::is_control)
-                    && style.tracking.is_none()
-                    && !style.math
-                    && !style.subscript
-                    && !style.superscript
-                    && matches!(style.dir, None | Some(crate::entities::dir::Dir::LTR))
-            }
+            FrameItem::Text { text, style, .. } => ltr_run(text, style),
             FrameItem::Group { items, .. }
             | FrameItem::Link { items, .. }
             | FrameItem::Semantic { items, .. }
@@ -449,6 +583,19 @@ fn inline_runs_supported(items: &[FrameItem]) -> bool {
             | FrameItem::Line { .. } => false,
         }
     })
+}
+
+fn ltr_run(text: &str, style: &TextStyle) -> bool {
+    style.tracking.is_none()
+        && !style.math
+        && !style.subscript
+        && !style.superscript
+        && matches!(style.dir, None | Some(crate::entities::dir::Dir::LTR))
+        && text.chars().all(|ch| {
+            !ch.is_control()
+                && matches!(ch.script(), Script::Latin | Script::Common | Script::Inherited)
+                && !matches!(ch, '\u{061c}' | '\u{200e}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+        })
 }
 
 struct DecorationRun {
@@ -508,7 +655,8 @@ fn decoration_runs<M: FontMetrics>(
     }
     let mut out = Vec::new();
     let mut current: Option<DecorationRun> = None;
-    for item in items.iter_mut() {
+    let mut items = items.iter_mut().peekable();
+    while let Some(item) = items.next() {
         if super::html_frame::is_context_marker(item) {
             continue;
         }
@@ -544,7 +692,33 @@ fn decoration_runs<M: FontMetrics>(
                         run.end_x = run.next_x;
                     }
                 } else {
+                    let next_x = pos.x.0 + advance.0;
+                    while items
+                        .peek()
+                        .is_some_and(|item| super::html_frame::is_context_marker(item))
+                    {
+                        items.next();
+                    }
+                    let separate = stroke.is_none()
+                        && current.as_ref().is_some_and(|run| {
+                            run.start.y == pos.y
+                                && run.next_x == pos.x.0
+                                && run.style.fill != style.fill
+                        })
+                        && items.peek().is_some_and(|item| {
+                            matches!(item, FrameItem::Text { pos: next, text, .. }
+                                if !text.is_empty() && next.y == pos.y && next.x.0 == next_x)
+                        });
                     close(&mut current, &mut out, metrics, stroke, geometry);
+                    if separate {
+                        current = Some(DecorationRun {
+                            start: *pos,
+                            end_x: next_x,
+                            next_x,
+                            style: style.clone(),
+                            text: String::from(" "),
+                        });
+                    }
                 }
             }
             FrameItem::Group { items, .. }

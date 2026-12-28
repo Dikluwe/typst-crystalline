@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/language_and_export_contract.md
-//! @prompt-hash 01658977
+//! @prompt-hash 6063b232
 //! @layer L4
 //! @updated 2026-09-01
 //!
@@ -918,18 +918,7 @@ fn text_gradient_decorations_follow_local_paint_and_stroke_precedence() {
             ),
         ] {
             let svg = text_svg(&body);
-            let strokes = svg
-                .split(" stroke=\"")
-                .skip(1)
-                .map(|stroke| {
-                    let value = stroke.split_once('"').unwrap().0;
-                    if value.starts_with("url(#") {
-                        "gradient"
-                    } else {
-                        value
-                    }
-                })
-                .collect::<Vec<_>>();
+            let strokes = decoration_strokes(&svg);
             assert_eq!(strokes, expected, "{body}: {svg}");
         }
     }
@@ -944,6 +933,100 @@ fn text_gradient_reaches_decorations_and_math_bars() {
     for body in ["$a/b$", "$sqrt(a)$"] {
         let svg = text_svg(&format!("#set text(fill: red)\n{body}"));
         assert!(svg.contains("stroke=\"#ff4136\""), "{body}: {svg}");
+    }
+}
+
+fn decoration_strokes(svg: &str) -> Vec<&str> {
+    svg.split(" stroke=\"")
+        .skip(1)
+        .map(|attribute| {
+            let value = attribute.split_once('"').unwrap().0;
+            if value.starts_with("url(#") {
+                "gradient"
+            } else {
+                value
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn text_gradient_decorates_actual_runs_after_line_breaks() {
+    for name in ["strike", "overline", "underline"] {
+        for (separator, expected) in [
+            ("", &["gradient", "#2ecc40"][..]),
+            (" ", &["gradient", "#000000", "#2ecc40"][..]),
+            (" #linebreak() ", &["gradient", "#2ecc40"][..]),
+        ] {
+            let body = format!(
+                "#{name}[#text(fill: {TEXT_GRADIENT})[café]{separator}#text(fill: green)[chá]]"
+            );
+            assert_eq!(decoration_strokes(&text_svg(&body)), expected, "{body}");
+        }
+        let body = format!(
+            "#set text(size: 18pt)\nPrefix #{name}[#text(fill: {TEXT_GRADIENT})[AA AA AA CC CC]]"
+        );
+        let svg = text_svg(&body);
+        let stroke_x = svg
+            .split("<line ")
+            .nth(1)
+            .unwrap()
+            .split_once("x1=\"")
+            .unwrap()
+            .1
+            .split_once('"')
+            .unwrap()
+            .0
+            .parse::<f64>()
+            .unwrap();
+        assert!(stroke_x > 5.0, "{body}: {svg}");
+        let strokes = decoration_strokes(&svg);
+        assert!(strokes.len() > 1, "{body}: {svg}");
+        assert!(strokes.iter().all(|paint| *paint == "gradient"), "{body}: {svg}");
+    }
+}
+
+#[test]
+fn text_gradient_decorations_follow_physical_pages() {
+    for name in ["strike", "overline", "underline"] {
+        for (fill, expected) in [(TEXT_GRADIENT, "gradient"), ("red", "#ff4136")] {
+            for body in ["AAAA #pagebreak() CCCC", "ABC DEF GHI JKL MNO PQR"] {
+                let scratch = Scratch::new("text-gradient-pages");
+                let input = scratch.0.join("text.typ");
+                let output = scratch.0.join("paint-{p}.svg");
+                let source = format!(
+                    "#set page(width:49pt, height:31pt, margin:4pt)\n#{name}[#text(fill: {fill})[{body}]]"
+                );
+                fs::write(&input, &source).unwrap();
+                let process = run(
+                    BIN,
+                    &["compile", input.to_str().unwrap(), output.to_str().unwrap()],
+                );
+                assert!(process.success(), "{source}: {process:#?}");
+                let pages = fs::read_dir(&scratch.0)
+                    .unwrap()
+                    .map(|entry| entry.unwrap().path())
+                    .filter(|path| path.extension().is_some_and(|ext| ext == "svg"))
+                    .collect::<Vec<_>>();
+                assert!(pages.len() >= 2, "{source}: {pages:?}");
+                let explicit_break = body.contains("pagebreak()");
+                if explicit_break {
+                    assert_eq!(pages.len(), 2, "{source}: {pages:?}");
+                }
+                for page in pages {
+                    let svg = fs::read_to_string(&page).unwrap();
+                    let strokes = decoration_strokes(&svg);
+                    assert!(!strokes.is_empty(), "{source}: {page:?}");
+                    if explicit_break {
+                        assert_eq!(strokes.len(), 1, "{source}: {page:?}");
+                    }
+                    assert!(
+                        strokes.iter().all(|paint| *paint == expected),
+                        "{source}: {page:?} {strokes:?}"
+                    );
+                }
+            }
+        }
     }
 }
 

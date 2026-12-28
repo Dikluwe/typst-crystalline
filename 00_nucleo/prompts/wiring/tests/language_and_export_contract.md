@@ -1,5 +1,5 @@
 # L0 — wiring/tests/language_and_export_contract
-Hash do Código: f16354a3
+Hash do Código: ab4fb948
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/language_and_export_contract.rs`
@@ -149,6 +149,15 @@ diagnostics for relative self match, and solid, invalid and tiling controls
 keep their results. Process success alone is not acceptance.
 
 ### Gradient review regressions
+
+The paginated decoration review on `f2c737125edd822ed6a8a1e4552607b2eee5db19`
+records the source and omitted/wrong-page paint in
+`lab/results/text-gradient-recheck/pages-probes.json`. Assert per-page SVG
+stroke presence and paint for an explicit page break and normal overflow in
+Underline, Strike and Overline. Assert the local paints on accented and
+line-broken text in a single page, including the painted default-color space
+between two runs of different paint. Keep the preceding undecorated content
+outside the line stroke when text wraps. Keep an explicit stroke control.
 
 Use the bilateral SVG cases from the gradient review over HEAD `88672ddc7d4e50019564ba14b7a6476e4cd35209`. Test an inner set gradient inside solid text and an inner set solid inside gradient text. Compare glyph fills in order and confirm the outer fill returns after the inner scope. For strike and overline, verify local gradient, solid nested under a gradient, mixed inline paints and explicit stroke precedence. Inspect painted stroke values. The raster owner tests bounded mask coverage and the review fixture exercises rotated text at 72 and 144 ppi.
 

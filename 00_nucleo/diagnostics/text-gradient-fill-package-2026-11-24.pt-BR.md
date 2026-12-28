@@ -113,7 +113,7 @@ A matemática ignorava até cor sólida declarada por `set text(fill:)`, a barra
 - **Luma e CMYK em SVG:** usam o fallback já contratado para formas.
 - **PNG de raiz e glifos extensíveis, texto em `box` e espessura de `strike`:** os resíduos aparecem também no controle sólido.
 - **Tiling com texto dentro e caixa de página com bleed em PDF:** divergem igualmente no controle sólido.
-- **`--compact`:** a cor de um run sólido vaza para o texto seguinte sem cor. A saída do HEAD é idêntica na sonda sólida, portanto é anterior a este pacote.
+- **`--compact`:** a medição inicial registrou vazamento de cor para o texto seguinte. O merge `f2c737125edd822ed6a8a1e4552607b2eee5db19` incorporou a correção de escopo. Na revisão de 24/11/2026 às 22:08 de Brasília, os seis PDFs renderizados a 144 ppi foram idênticos, pixel a pixel, ao modo padrão, inclusive no controle que alterna cor sólida, tinta padrão e gradiente sobre uma página colorida. O recibo `lab/results/text-gradient-recheck/pdf-probes.json` preserva as entradas, os hashes e o estado da árvore.
 
 `cargo clippy -D warnings` e `cargo fmt --check` já falham no HEAD em arquivos que este pacote não altera ou em trechos que ele não toca. Os arquivos alterados não acrescentam falhas. A sonda de controle sólido produz SVG e PNG idênticos aos do HEAD.
 
@@ -150,3 +150,23 @@ o diretório temporário e o oráculo do manifesto, conforme a CI.
 A linhagem reversa validou os 1.030 pares. O linter passou no checkout
 principal com uma configuração temporária que exclui a outra worktree
 local sob `.claude/`. O estado e os logs estão em `validation.json`.
+
+## Traços em texto repartido por linhas ou páginas
+
+Na revisão sobre `f2c737125edd822ed6a8a1e4552607b2eee5db19`, quebras
+explícitas e transbordamento colocavam todos os traços na última página.
+Na mesma página, acentos e quebras de linha podiam fazer uma decoração
+com tintas locais sair preta. Os recibos iniciais e os da pasta `after/`
+em `lab/results/text-gradient-recheck/` guardam o estado da árvore, os
+hashes dos binários, as fontes dos testes e o horário de cada execução.
+
+A correção monta os traços a partir dos trechos posicionados na página.
+As doze sondas de paginação tiveram a mesma tinta por página que o Typst
+de referência. Em nove sondas de uma página, a sequência das tintas dos
+traços coincidiu, incluindo o espaço entre `café` e `chá`. Seis controles
+adicionais verificaram texto anterior à decoração e prioridade do
+`stroke` explícito ao atravessar uma quebra de página.
+
+A correção usa os limites identificáveis do fluxo de texto latino da
+esquerda para a direita. A rota existente ainda trata composições com
+geometria opaca, como subquadros transformados e colunas.

@@ -1,5 +1,5 @@
 # L0 — decorations
-Hash do Código: 34865ce5
+Hash do Código: 6a3c2f23
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -212,3 +212,55 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. In the bilateral SVG probe on the gradient-package candidate over HEAD `88672ddc7d4e50019564ba14b7a6476e4cd35209`, the glyphs in strike and overline with a local gradient are painted correctly but the lines stay black. Underline already follows the actual local runs. Inherit paint from the materialized decorated text. Emit separate line paint over runs with different fills on the settled inline path, preserving the existing strike and overline offsets and thickness. Preserve outer extent and exact single-paint segment geometry. Uniform committed text can also supply its paint to the existing collector. An explicit stroke takes precedence over inherited paint. Keep the established fallback for geometry that cannot be identified from the existing frame material.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+### Keep text-run decoration on its physical line and page
+
+The 2026-11-24 review on `f2c737125edd822ed6a8a1e4552607b2eee5db19`,
+recorded in `lab/results/text-gradient-recheck/{svg,pages}-probes.json`, shows
+that the collector emits earlier pages' segments on the current page
+(`decorations.rs:205–232`), and that the ASCII and no-flush gates
+(`decorations.rs:91–115,426–439`) lose local paint on accented and wrapped
+text. Explicit page breaks and ordinary overflow reproduce the first defect
+with all three decorations, with both solid and gradient fill.
+The accented fixture also has a represented, default-colored space between
+two painted runs. The reference paints that space separately on the same line.
+
+Use committed page/line material and the pending line of the one body dispatch
+when its owned flat text boundaries can be established. A run uses its actual
+position, text advance and local fill. Add the stroke in the same page or
+current region as that run. Exclude the preexisting committed and inline prefix
+from the first slice, and keep marginal content and existing unrelated lines
+outside it. Handle explicit and automatic breaks, unambiguous left-to-right
+Latin text with accents, and consecutive runs with different paints. Use the
+existing Underline metrics, Strike/Overline geometry, separator advance and
+explicit stroke precedence. Keep the existing collector for settled cases
+already covered and for opaque geometry. Preserve material order, link and
+repeat ownership, layout phase, API and page admission.
+Allow a represented separator with a different fill to form a run when two
+adjacent text runs on the same baseline bound it. Keep terminal spaces,
+line breaks and unrepresented gaps outside this rule.
+
+This correction stays within the approved decoration behavior. Require real
+SVG RED→GREEN in each decoration type for explicit and automatic pagination,
+mixed accents and line breaks, an exterior prefix, and explicit stroke
+precedence. Compare paints and page ownership with the pinned Typst and retain
+the existing paragraph, subframe, repeat, underline and line geometry tests.
+
+## Review of the paginated text runs — 2026-12-27
+
+### Measurement
+
+Base `72564108b1` (release binary `0a52be44f031`) against the package build (`b3d334a0ac6b`), pinned vanilla, 2026-12-27. 24 SVG probes comparing the number and paint of the strokes per page, over Underline, Strike and Overline with explicit page breaks, overflow, accents, `linebreak` and automatic wrapping: 0 equal in the base, 21 in the package. Headers, footers, page numbering and page background or foreground gain no stroke. The upstream suite shows no section with a different class or difference. The new contract tests fail with the base module and pass with the package.
+
+### Remaining differences
+
+None of these is introduced here; each is the same on the base binary.
+
+- Underline does not skip descenders: vanilla splits the line around `Q` and `g` (`evade`), also on a single page. This accounts for the three remaining probes. It needs glyph outlines, which the font metrics interface does not provide.
+- A footnote pending before the decorated text keeps the old collector, so the strokes of earlier pages still land on the last one.
+- Nested decorations across a page break lose the outer line of earlier pages.
+- A space before an explicit `linebreak` is underlined.
+- Strike and overline use a fixed thickness and offset instead of the font metrics.
+
+Prepared on 2026-12-27 for the request relayed by the coordinating session to prepare the correction of stroke pages and paints: vanilla-parity correction, without a protected contract or pipeline phase change; reviewed and approved by
+the user on 2026-12-27 (“Sim, aprovo”).
