@@ -1,5 +1,5 @@
 # L0 — block
-Hash do Código: bc0dba52
+Hash do Código: a2377dc9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -494,3 +494,7 @@ the user on 2026-12-25 (“Sim, aprovo”).
 `0c8f10a5ea17…` against `f85df26d611e…`, 3829 upstream sections: the change serves `pad` only; `pad-basic` and
 `pad-expanding-contents` now match. No section
 changes to a worse class.
+
+## Grids read the unbreakable state of the block region (2026-12-29)
+
+The unbreakable flag of the inline block region is visible inside the layout module, so that a grid inside an unbreakable block can start on a new page (see `grid/tracks.md`). No behavior of the block changes.

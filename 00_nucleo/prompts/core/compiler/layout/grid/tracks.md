@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/tracks
-Hash do Código: 7955773d
+Hash do Código: 1a5d385c
 
 
 
@@ -463,3 +463,11 @@ Prepared on 2026-12-28 as the next grid package requested through the coordinati
 ## A grid that does not fit the rest of the page starts there (2026-12-28)
 
 The move of the whole grid to a new page, made when its fixed and automatic rows did not fit the rest of the current one, now applies only to grids with fractional rows, whose sizes need the final region. Other grids start where they are and break by rows; headers and rowspan blocks are kept by `cell_emission.md`. Vanilla breaks grids by rows (`typst-layout/src/grid/layouter.rs:1233-1300`).
+
+## An unbreakable grid still moves whole (2026-12-29)
+
+**Measurement.** 2026-12-29, pinned vanilla and the release products of `a1746b4813` and `913d5ce825`: a table after text on a 200pt × 140pt page, inside `block(breakable: false)`, under `set block(breakable: false)` and under a show-set rule for tables. Vanilla and the older product move it whole to the next page; `913d5ce825` split it, because the move of the whole grid was also what honored the unbreakable request: the block measures a grid as empty, and the style rule never reaches the block layout.
+
+**Decided behavior.** A grid inside an unbreakable block, or under `block.breakable: false`, that does not fit the rest of the page and fits a page starts on the next one. One taller than a page breaks by rows as before, without losing content. This is language behavior vanilla lets the user control (`block(breakable:)`).
+
+**Limits.** In an unbreakable block with text before the grid, the text stays on the first page, as before.

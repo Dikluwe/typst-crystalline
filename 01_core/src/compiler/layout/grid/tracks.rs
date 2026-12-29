@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/tracks.md
-//! @prompt-hash 6100984b
+//! @prompt-hash 1999bf5d
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -885,7 +885,13 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         // overflow (não chama new_page() em loop).
         let space_left =
             f64::max(0.0, self.page_bottom_limit() - self.regions.current.cursor_y.0);
-        if total_fixed_and_auto > space_left && !fraction_indices.is_empty() {
+        let kept_whole =
+            self.block_inline_region.is_some_and(|region| region.unbreakable)
+                || self.chain.custom("block.breakable")
+                    == Some(&crate::entities::value::Value::Bool(false));
+        if total_fixed_and_auto > space_left
+            && (kept_whole || !fraction_indices.is_empty())
+        {
             // rationale: PageConfig::margin é escalar único (f64) — left=right=top=bottom por definição do tipo (entities/layout_types.rs). 2.0 * margin é verdade algébrica estrutural. P1066.
             let page_usable_height =
                 self.regions.current.height - self.page_config.margin.vertical();

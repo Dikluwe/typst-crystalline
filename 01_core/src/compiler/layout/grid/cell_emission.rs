@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_emission.md
-//! @prompt-hash c6b03cc4
+//! @prompt-hash 5faea907
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -772,6 +772,17 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     .fold(row_h, |need, (_, height)| need.max(height.min(capacity)));
                 let block = spanned_block(placed_cells, row_idx)
                     .filter(|end| *end <= num_rows_produced_final)
+                    .filter(|end| {
+                        !(row_idx..*end).any(|row| {
+                            matches!(
+                                TrackSizing::at(row_tracks, row),
+                                None | Some(TrackSizing::Auto)
+                            )
+                        }) || cells_per_row[row_idx].iter().any(|&i| {
+                            placed_cells[i].rowspan > 1
+                                && unbreakable_cell(&placed_cells[i].body)
+                        })
+                    })
                     .map(|end| {
                         row_heights[row_idx..end].iter().sum::<f64>()
                             + (row_idx..end - 1)

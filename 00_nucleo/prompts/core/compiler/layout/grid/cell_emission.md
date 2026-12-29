@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_emission
-Hash do Código: 0ce8f791
+Hash do Código: 422f5463
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -487,3 +487,7 @@ H4 and H7 were candidates for a parameter in the pilot; no parameter is created.
 **Limits.** A rowspan is still not split across regions. A header stack taller than the page, multiple page columns, nested and breakable figures keep their differences from vanilla. In two of the A4 cases the text after the table breaks one line differently.
 
 Prepared on 2026-12-28 as the next grid package requested through the coordinating session: vanilla-parity correction without a protected contract or pipeline phase change.
+
+## Which rows of a rowspan move together (2026-12-29)
+
+Rows covered by a rowspan move together only when none of them is automatic, or when a cell spanning from that row is `breakable: false`, which is the vanilla rule (`typst-layout/src/grid/rowspans.rs:237-300`). Automatic rows of a span may separate again; this replaces the statement of 2026-12-28.

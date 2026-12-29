@@ -370,6 +370,24 @@ mod smoke {
         header: Option<Content>,
         footer: Option<Content>,
     ) -> Vec<Vec<f64>> {
+        rendered(lead, (columns, rows), cells, header, footer, Kept::No)
+    }
+
+    #[derive(Clone, Copy, PartialEq)]
+    enum Kept {
+        No,
+        ByBlock,
+        ByRule,
+    }
+
+    fn rendered(
+        lead: Option<f64>,
+        (columns, rows): (Vec<TrackSizing>, Vec<TrackSizing>),
+        cells: Vec<Content>,
+        header: Option<Content>,
+        footer: Option<Content>,
+        kept: Kept,
+    ) -> Vec<Vec<f64>> {
         let intr = TagIntrospector::empty();
         let mut l = Layouter::new(
             FixedMetrics,
@@ -405,6 +423,16 @@ mod smoke {
         if let Some(height) = lead {
             l.layout_content(&block_of(height));
         }
+        if kept == Kept::ByRule {
+            l.chain = l.chain.push_custom(
+                "block.breakable",
+                crate::entities::value::Value::Bool(false),
+            );
+        }
+        let grid = match kept {
+            Kept::ByBlock => block(grid, false),
+            Kept::No | Kept::ByRule => grid,
+        };
         l.layout_content(&grid);
         l.finish()
             .pages
@@ -592,5 +620,59 @@ mod smoke {
         cells.extend(texts(30));
         let pages = laid_out(Some(45.0), (columns, rows), cells, None, None);
         assert_eq!(pages[0].len(), 0, "{pages:?}");
+    }
+
+    fn kept_pages(count: usize, header: Option<Content>, kept: Kept) -> Vec<usize> {
+        let tracks = Default::default();
+        words(&rendered(Some(40.0), tracks, texts(count), header, None, kept))
+    }
+
+    fn one_header() -> Content {
+        Content::GridHeader(Arc::new(GridHeaderElem {
+            body: Content::text("H"),
+            repeat: true,
+            level: 1,
+        }))
+    }
+
+    #[test]
+    fn a_grid_in_an_unbreakable_block_moves_whole() {
+        assert_eq!(kept_pages(8, None, Kept::ByBlock), vec![0, 8]);
+        assert_eq!(kept_pages(8, Some(one_header()), Kept::ByBlock), vec![0, 9]);
+    }
+
+    #[test]
+    fn a_grid_under_an_unbreakable_block_rule_moves_whole() {
+        assert_eq!(kept_pages(8, None, Kept::ByRule), vec![0, 8]);
+        assert_eq!(kept_pages(8, Some(one_header()), Kept::ByRule), vec![0, 9]);
+    }
+
+    #[test]
+    fn an_unbreakable_grid_taller_than_the_page_loses_nothing() {
+        for kept in [Kept::ByBlock, Kept::ByRule] {
+            assert_eq!(kept_pages(30, None, kept).iter().sum::<usize>(), 30);
+        }
+    }
+
+    #[test]
+    fn automatic_rows_covered_by_a_rowspan_may_separate() {
+        let span = Content::GridCell(Arc::new(GridCellElem {
+            body: Content::text("s"),
+            x: None,
+            y: None,
+            colspan: None,
+            rowspan: Some(3),
+            stroke: None,
+            side_strokes: None,
+            fill: None,
+            inset: None,
+            align: None,
+            breakable: None,
+        }));
+        let columns = vec![TrackSizing::Auto, TrackSizing::Auto];
+        let mut cells = vec![span];
+        cells.extend(texts(12));
+        let pages = laid_out(Some(55.0), (columns, vec![]), cells, None, None);
+        assert!(!pages[0].is_empty(), "{pages:?}");
     }
 }

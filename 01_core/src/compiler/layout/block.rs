@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/block.md
-//! @prompt-hash 883e1e7c
+//! @prompt-hash 94be2352
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -20,7 +20,7 @@ use super::{FontMetrics, ImageSizer, Layouter};
 pub(super) struct InlineRegion {
     offset: f64,
     width: f64,
-    unbreakable: bool,
+    pub(super) unbreakable: bool,
     stack_bottom: Option<StackBoundary>,
     terminal_text_region: Option<(usize, usize)>,
 }
