@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/tracks
-Hash do Código: 86218156
+Hash do Código: 30931c52
 
 
 
@@ -441,3 +441,22 @@ Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim,
 **Limits.** A breakable span is not split between pages. Relative rows keep being measured as `auto` rows.
 
 Prepared on 2026-12-28 as the next grid package requested through the coordinating session: vanilla-parity correction without a protected contract or pipeline phase change.
+
+## Width of automatic columns and cell insets in `em` (2026-12-28)
+
+**Measurement.** 2026-12-28, pinned vanilla (binary SHA-256 `e36333ee02be…`) and the release product of `4973136e13`: 46 cell bodies in six grid and table forms (276 cases), comparing every word position. 134 are exact. The estimate used for simple cells answers zero or a wrong width for `h`, `box`, links, references, underline, strike, inline math, footnotes and others, so the cells are painted over each other, and an inset given in `em` is read as zero.
+
+**Decided behavior.** A cell of an automatic column that holds more than plain text is measured by laying it out in its own region and taking the frame width; plain text keeps the estimate, whose product the emission reuses. The layout runs without the alignment inherited from the cell, the table or a figure, which would count as width. Two cases keep the estimate: content that holds `align` or `pad`, and right-to-left text, where the region width is taken whole. Nested grids, tables, raw text, terms, block equations and composed sequences keep the measurement they already had. The `em` part of an inset is resolved against the font size of the grid, in measurement and in emission.
+
+**Rules touched.**
+
+| Rule | Vanilla | Edges | (1) What it is | (2a) Vanilla lets the user control | (2b) The product honors |
+|---|---|---|---|---|---|
+| An automatic column is as wide as the widest frame of its cells | `typst-layout/src/grid/layouter.rs:967` | 46 bodies, plain and resolved cells, `columns` mixed with a fixed track | rule | through fixed `columns` | the same |
+| Cells are measured with the styles of `show grid.cell: set` | `typst-layout/src/grid/mod.rs:153` | show and set rules on the text size | rule | yes | yes |
+| An inset may be relative to the font size | `typst-library/src/layout/grid/resolve.rs` | `1em` on grid and table | rule | yes, `inset` | yes; the font size of the cell content is not used |
+
+**Limits.** A box without a width is still painted above its line. Footnote markers, small capitals, symbols and subscripts may measure a little differently. Inside content holding `align` or `pad`, and in right-to-left text, the widths of the estimate remain.
+
+Prepared on 2026-12-28 as the next grid package requested through the coordinating session: vanilla-parity correction without a protected contract or pipeline phase change.
+

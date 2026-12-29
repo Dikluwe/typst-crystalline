@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_body.md
-//! @prompt-hash 6a44adfe
+//! @prompt-hash aee6dcea
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -327,10 +327,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         // P235 — Inset bounds reduction: layout body em área
         // reduzida (left/top/right/bottom). Clamp a 0 para evitar
         // bounds negativos.
-        let inset_l = effective_inset.left.abs.to_pt();
-        let inset_t = effective_inset.top.abs.to_pt();
-        let inset_r = effective_inset.right.abs.to_pt();
-        let inset_b = effective_inset.bottom.abs.to_pt();
+        let inset_l = effective_inset.left.resolve_pt(self.style.size.0);
+        let inset_t = effective_inset.top.resolve_pt(self.style.size.0);
+        let inset_r = effective_inset.right.resolve_pt(self.style.size.0);
+        let inset_b = effective_inset.bottom.resolve_pt(self.style.size.0);
         let body_x = cell_x + inset_l;
         let body_y = cell_y + inset_t;
         let body_w = (cell_w - inset_l - inset_r).max(0.0);

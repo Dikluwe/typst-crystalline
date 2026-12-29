@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/tracks.md
-//! @prompt-hash c73ff066
+//! @prompt-hash 63ff5a16
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -387,8 +387,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                                 inset
                             }
                         });
-                        let inset_l = eff_inset.left.abs.to_pt();
-                        let inset_r = eff_inset.right.abs.to_pt();
+                        let inset_l = eff_inset.left.resolve_pt(self.style.size.0);
+                        let inset_r = eff_inset.right.resolve_pt(self.style.size.0);
                         let body = (safe - inset_l - inset_r).max(0.0);
                         let visual = match &cells[ci] {
                             Content::TableCell(e) if e.resolved.is_some() => {
@@ -411,14 +411,28 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                             }
                             Ok(None)
                         });
-                        let (w, _) = if nested_table || composed_visual(&visual) {
+                        let composed = nested_table || composed_visual(&visual);
+                        let mut aligned = matches!(
+                            super::super::paragraph::chain_direction(&self.chain),
+                            crate::entities::dir::Dir::RTL
+                        );
+                        visual.visit_content_static(&mut |c| {
+                            aligned |= matches!(c, Content::Align(_) | Content::Pad(_));
+                            !aligned
+                        });
+                        let line_alignment = self.explicit_line_alignment;
+                        let (w, _) = if composed || !(aligned || plain_text(&visual)) {
+                            if !composed {
+                                self.explicit_line_alignment = None;
+                                self.cell_align = None;
+                            }
                             let product = self.measure_grid_sub_frame(
                                 &visual,
                                 super::super::sub_frame::SubLayoutRegion {
                                     origin_x: 0.0,
                                     width: body,
                                     height: None,
-                                    align_rtl: true,
+                                    align_rtl: composed,
                                     unconstrained_height: true,
                                 },
                             );
@@ -432,6 +446,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         } else {
                             self.measure_content_constrained(&visual, body)
                         };
+                        self.explicit_line_alignment = line_alignment;
                         self.cell_align = saved_alignment;
                         // The other tracks of a span already cover part of it.
                         let covered = spanning(measurement.positions, ci, &cells[ci])
@@ -777,10 +792,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                                 inset
                             }
                         });
-                        let inset_l = eff_inset.left.abs.to_pt();
-                        let inset_t = eff_inset.top.abs.to_pt();
-                        let inset_r = eff_inset.right.abs.to_pt();
-                        let inset_b = eff_inset.bottom.abs.to_pt();
+                        let inset_l = eff_inset.left.resolve_pt(self.style.size.0);
+                        let inset_t = eff_inset.top.resolve_pt(self.style.size.0);
+                        let inset_r = eff_inset.right.resolve_pt(self.style.size.0);
+                        let inset_b = eff_inset.bottom.resolve_pt(self.style.size.0);
                         let body_w = (cell_w - inset_l - inset_r).max(0.0);
 
                         let saved_alignment = self.cell_align;
@@ -930,6 +945,91 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
 mod smoke {
     #[test]
     fn modulo_compila_e_carrega() {}
+
+    fn word_positions(
+        cells: Vec<crate::entities::content::Content>,
+        inset: crate::entities::layout_types::Length,
+    ) -> Vec<(String, f64)> {
+        use crate::compiler::layout::{FixedMetrics, Layouter};
+        use crate::entities::{
+            content::Content,
+            elements::grid::{GridElem, GridSpec},
+            image_sizer::NullImageSizer,
+            introspector::{Introspector, TagIntrospector},
+            layout_types::{FrameItem, TrackSizing},
+        };
+        use comemo::Track;
+        use std::sync::Arc;
+
+        fn walk(items: &[FrameItem], out: &mut Vec<(String, f64)>) {
+            for item in items {
+                match item {
+                    FrameItem::Text { pos, text, .. } if !text.is_empty() => {
+                        out.push((text.to_string(), pos.x.0))
+                    }
+                    FrameItem::Semantic { items, .. }
+                    | FrameItem::Link { items, .. }
+                    | FrameItem::TextReplacement { items, .. }
+                    | FrameItem::Group { items, .. } => walk(items, out),
+                    FrameItem::Text { .. }
+                    | FrameItem::TextShaped { .. }
+                    | FrameItem::TextSeparator { .. }
+                    | FrameItem::Glyph { .. }
+                    | FrameItem::Line { .. }
+                    | FrameItem::Shape { .. }
+                    | FrameItem::Image { .. } => {}
+                }
+            }
+        }
+        let intr = TagIntrospector::empty();
+        let mut layouter = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            10.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        layouter.layout_content(&Content::Grid(Arc::new(GridElem {
+            spec: Some(Arc::new(GridSpec::default())),
+            source_order: None,
+            columns: vec![TrackSizing::Auto, TrackSizing::Auto],
+            rows: vec![],
+            cells,
+            hlines: vec![],
+            vlines: vec![],
+            gutter: None,
+            align: None,
+            inset: crate::entities::sides::Sides::uniform(inset),
+            header: None,
+            footer: None,
+            stroke: None,
+            fill: None,
+        })));
+        let mut out = Vec::new();
+        for page in &layouter.finish().pages {
+            walk(&page.items, &mut out);
+        }
+        out
+    }
+
+    #[test]
+    fn an_automatic_column_holds_underlined_text() {
+        use crate::entities::{content::Content, layout_types::Length};
+        let underlined = Content::underline(Content::text("abcdef"), None, None, None);
+        let words = word_positions(vec![underlined, Content::text("z")], Length::ZERO);
+        let x = |wanted: &str| words.iter().find(|w| w.0 == wanted).unwrap().1;
+        assert!(x("z") > x("abcdef") + 20.0, "{words:?}");
+    }
+
+    #[test]
+    fn a_cell_inset_in_em_follows_the_font_size() {
+        use crate::entities::{content::Content, layout_types::Length};
+        let cells = || vec![Content::text("a"), Content::text("z")];
+        let gap = |inset| {
+            let words = word_positions(cells(), inset);
+            words[1].1 - words[0].1
+        };
+        assert!(gap(Length::em(1.0)) > gap(Length::ZERO) + 15.0);
+    }
 
     #[test]
     fn a_row_span_grows_only_the_last_auto_row_it_covers() {
@@ -1206,6 +1306,17 @@ fn measurement_visual(c: &Content) -> Content {
         })
     })
     .expect("pure measurement visual projection")
+}
+
+fn plain_text(c: &Content) -> bool {
+    match c.source_body() {
+        Content::Empty | Content::Text(_) => true,
+        Content::GridCell(e) => plain_text(&e.body),
+        Content::TableCell(e) => plain_text(&e.body),
+        Content::Located(e) => plain_text(&e.body),
+        Content::Realized(e) => plain_text(&e.visual),
+        _ => false,
+    }
 }
 
 fn composed_visual(c: &Content) -> bool {

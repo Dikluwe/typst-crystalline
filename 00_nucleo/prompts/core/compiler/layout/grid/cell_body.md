@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_body
-Hash do Código: 902eedb8
+Hash do Código: 8118dca3
 
 
 
@@ -275,3 +275,7 @@ inline formula shares the baseline of the text of its line.
 around it keeps its previous vertical placement.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Insets in `em` (2026-12-28)
+
+The `em` part of the cell inset is resolved against the font size of the grid, as in the measurement of `00_nucleo/prompts/core/compiler/layout/grid/tracks.md`.
