@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash 4ebf787c
+//! @prompt-hash 5d86b9ef
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -621,6 +621,7 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     pub(super) pending_footnote_frames: Vec<Option<DeferredFootnoteFrame>>,
     pub(super) footnote_reserved_height: f64,
     pub(super) footnote_capture: Option<FootnoteCapture>,
+    pub(super) footnote_marker_request: Option<Option<Content>>,
     pub(super) footnote_entry_scope: Option<StyleChain>,
     /// **P286 (frente `P-text-deco-multiline`; resolve P284 §5.3)** —
     /// collector opcional de segmentos `(start_x, end_x, baseline_y)`
@@ -1194,6 +1195,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             footnote_reserved_height: 0.0,
             footnote_capture: None,
             footnote_entry_scope: None,
+            footnote_marker_request: None,
             // P537 — modo coluna inactivo por default.
             column_mode: false,
             column_origin_x: 0.0,

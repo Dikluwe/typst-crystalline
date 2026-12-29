@@ -7400,4 +7400,66 @@ mod lost_formula_content_tests {
         }
         assert_eq!(real_text("#context measure($f$).width"), "6.38pt");
     }
+
+    #[test]
+    fn a_footnote_inside_a_formula_keeps_its_number_and_note() {
+        let painted = real_text(
+            "A $x #footnote[alpha]$ B#footnote[beta]\n\n$ y #footnote[gamma] $",
+        );
+        let squeezed: String = painted.split_whitespace().collect();
+        for note in ["1alpha", "2beta", "3gamma"] {
+            assert!(squeezed.contains(note), "{painted:?}");
+        }
+        assert_eq!(painted.matches("alpha").count(), 1, "{painted:?}");
+    }
+
+    fn product_text(src: &str) -> String {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        let dir = std::env::temp_dir().join(format!(
+            "planned-footnote-{}-{}",
+            std::process::id(),
+            src.len()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world =
+            SystemWorld::new(&dir, "main.typ").unwrap().with_fonts_and_system(&[]);
+        let source = world.source(world.main()).unwrap();
+        let (pdf, _warnings) = crate::pipeline::compile_to_pdf_bytes(
+            &world,
+            &source,
+            crate::export::StreamMode::Compact,
+            crate::export::PdfTags::Disabled,
+        );
+        let mut child = Command::new("pdftotext")
+            .args(["-", "-"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("PDF integration validation requires pdftotext");
+        child.stdin.take().unwrap().write_all(&pdf.unwrap()).unwrap();
+        let output = child.wait_with_output().unwrap();
+        String::from_utf8(output.stdout).unwrap().split_whitespace().collect()
+    }
+
+    #[test]
+    fn footnotes_inside_formulas_are_numbered_in_planned_documents() {
+        let text = product_text(
+            "#set page(numbering: \"1\")\n$x #footnote[alpha]$ B#footnote[beta]\n#context query(footnote).map(f => f.location().page())\n",
+        );
+        for note in ["1alpha", "2beta", "(1,1)"] {
+            assert!(text.contains(note), "{text}");
+        }
+        let text = product_text(
+            "#set page(width: 180pt, height: 220pt, margin: 8pt)\n#outline()\n= T $x #footnote[alpha]$\nB#footnote[beta]\n",
+        );
+        for note in ["1alpha", "2alpha", "3beta"] {
+            assert!(text.contains(note), "{text}");
+        }
+        let text = product_text(
+            "#set page(width: 200pt, height: 200pt, margin: 30pt, numbering: \"1\")\nA\n#pagebreak()\n$x #footnote[alpha]$\n#context query(footnote).map(f => f.location().page())\n",
+        );
+        assert!(text.contains("(2,)"), "{text}");
+    }
 }

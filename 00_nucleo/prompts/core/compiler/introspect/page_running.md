@@ -1,11 +1,11 @@
 # L0 — Source plans and incremental physical-page introspection
-Hash do Código: c63d3f34
+Hash do Código: 11a490f3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
 - 00_nucleo/prompts/_nuclei/layout/bundle-numbering-input.toml sha256:2e87970ea88f2802436705618856cc6aff0563d0fdbe8724d3d0221e59d494d9
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
-- 00_nucleo/prompts/_nuclei/math/equation-membership.toml sha256:ca9db29aceb31c748330eb69e474c4e6a6a5c2a2d474d78dc5db52b30380464d
+- 00_nucleo/prompts/_nuclei/math/equation-membership.toml sha256:c453fc4847b1ceadea125f4901cfcfe4efcb5d0b320a6ddf9ae22d3ada05a21b
 - 00_nucleo/prompts/_nuclei/math/external-flow-body.toml sha256:2f215ea73f3cbfdeb8c8ae01cfb8fe41814609a80bf1a98b1d936599be6155b5
 
 
@@ -797,3 +797,11 @@ Approved on 2026-12-11 (“Aprovo”): vanilla-parity correction of introspectio
 The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). The planned path kept the same children of the original. A planned node in the original role has children only when it is a carrier: `Source`, `Located`, `ShowRecipe`, a `Styled` that is not an occurrence, `Label` and `Realized`, whose original is its only child there. The carrier passes the original role on. Every other original is a leaf: it reserves no location and admits no event for its stored children. A `Footnote` original whose product holds no copy of the note keeps its body, because its entry is still laid out. The rule replaces the separate cases of `Equation`, `Figure`, `Table`, `Block` and `OutlineEntry`, and the sentence “Do not generalize to arbitrary originals” of “Measured Equation membership and original snapshots (2026-10-29)”. The produced content is planned as before, except that it receives the label of the original only when the original is not an occurrence.
 
 RED→GREEN: `page_running_shown_original_is_a_leaf`.
+
+## Footnotes inside a formula (2026-12-28)
+
+**Measured.** In a document with page numbering, `$x #footnote[a]$ B#footnote[b]` numbered both notes 1; the pinned vanilla numbers them 1 and 2. Math content is opaque in the plan, so the introspector built from it never saw the footnote inside the formula.
+
+**Class.** Vanilla-parity correction with no protected contract change (compiler-private plan data); continuous flow under ADR-0127.
+
+**Decided behavior.** An `Equation` packet of the current (not original) pass lists the footnotes held by its opaque math descendants as `auxiliary_locations`, in document order, allocating a location for each one that is not already `Located`. No source packet is created for them. Replay registers each footnote with `walk::planned_root` after the equation root; the pre-observation, the document location list and the page positions include these locations. Show rules, callbacks and the required Root/PostChildren events are unchanged.

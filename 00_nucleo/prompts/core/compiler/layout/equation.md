@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: f8e770d1
+Hash do Código: 514e3a46
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -718,3 +718,32 @@ Measured at `94aa75b165` (clean export) against the pinned vanilla; probes in
 ADR-0127 continuous flow.
 The equation passes the Layouter's introspector to `MathLayouter`, so external
 content in the formula resolves references against the document.
+
+## Footnotes inside a formula (2026-12-28)
+
+Measurement (base `870679cb9c`, clean tree; pinned vanilla): for
+`A $x #footnote[note] y$ B#footnote[two]` and `$ x #footnote[three] $`, vanilla
+shows the markers 1, 2, 3 and the three notes at the foot. The product printed
+the body `note` inside the line, lost the note and its number, and numbered the
+following footnote 1. The math layouter flattened the footnote to its text, and
+no layouter took the footnote's occurrence in document order. Vanilla writes
+the marker inside math on the baseline, as the product already does for
+`#super` there.
+
+Classification: language (content and numbering), vanilla-parity correction;
+no pipeline phase change (ADR-0107, ADR-0127 continuous flow).
+
+Before the math layout, each footnote of the body is laid out by the document
+Layouter in document order: it takes its location, queues its note and returns
+the marker, which replaces the footnote in the body. The equation keeps its own
+location. A body that goes through the planned external bridge is left alone,
+because the document Layouter already lays it out.
+
+When the body is replayed from a page-running plan (page numbering, header,
+footer or outline), each lifted footnote takes the location the plan lists for
+the equation, in document order, and records its page position there (see
+`compiler/introspect/page_running.md`). The planned cursor is set aside while
+the footnote is laid out.
+
+Limit: a footnote that a show rule wraps in something other than a location is
+not lifted.

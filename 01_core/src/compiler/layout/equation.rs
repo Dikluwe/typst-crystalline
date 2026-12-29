@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash 87bb6ef9
+//! @prompt-hash 70f0b5ad
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -93,6 +93,46 @@ fn declared_in_scope(chain: &StyleChain) -> StyleChain {
 }
 
 impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
+    fn lift_footnotes(&mut self, body: &Content) -> Content {
+        let is_footnote = |node: &Content| match node.source_body() {
+            Content::Located(e) => matches!(e.body.source_body(), Content::Footnote(_)),
+            other => matches!(other, Content::Footnote(_)),
+        };
+        let location = self.current_location;
+        let transported = self.transported_root_location;
+        let mut planned = self.planned_equation_footnotes().into_iter();
+        let cursor = self.page_running_pass.as_mut().and_then(|pass| pass.cursor.take());
+        let lifted = body.map_content_pre(&mut |node| {
+            if !is_footnote(node) {
+                return Ok(None);
+            }
+            self.footnote_marker_request = Some(None);
+            self.transported_root_location = planned.next();
+            if let Some(location) = self.transported_root_location {
+                let page = std::num::NonZeroUsize::new(self.pages.len() + 1)
+                    .expect("pages.len() + 1 >= 1");
+                let point = Point {
+                    x: self.regions.current.cursor_x,
+                    y: self.regions.current.cursor_y,
+                };
+                self.record_location_position(
+                    location,
+                    crate::entities::position::Position { page, point },
+                    false,
+                );
+            }
+            self.layout_content(node);
+            let marker = self.footnote_marker_request.take().flatten();
+            Ok(Some(marker.unwrap_or(Content::Empty)))
+        });
+        self.current_location = location;
+        self.transported_root_location = transported;
+        if let Some(pass) = &mut self.page_running_pass {
+            pass.cursor = cursor;
+        }
+        lifted.unwrap_or_else(|_| body.clone())
+    }
+
     /// Layout de `Content::Equation { body, block }`.
     /// `numbering_active`: gate tipado vindo da chain.
     pub(super) fn layout_equation(
@@ -199,6 +239,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             self.style = saved_style;
             math::layout::PlannedExternalFrame { content, height, width, items }
         });
+        let lifted = planned_frame.is_none().then(|| self.lift_footnotes(body));
+        let body = lifted.as_ref().unwrap_or(body);
         let fallback_callback_pass =
             math::layout::callbacks::MathCallbackPassState::new(None);
         let callback_pass = self.math_callback_pass.unwrap_or(&fallback_callback_pass);

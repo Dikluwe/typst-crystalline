@@ -17,7 +17,7 @@ statement = "A label attached to a transparent nested Equation is ignored with t
 [[claims]]
 id = "protocol"
 level = "must"
-statement = "Keep existing allocation and complete raw Root/PostChildren validation for every actual planned source packet, including a nested Equation whose semantic root is excluded. Original-only stored Equation bodies are not actual source children. Do not open opaque MathSequence descendants, execute callbacks, weaken read/position/authority validation, change retries or create a second identity domain."
+statement = "Keep existing allocation and complete raw Root/PostChildren validation for every actual planned source packet, including a nested Equation whose semantic root is excluded. Original-only stored Equation bodies are not actual source children. Do not open opaque MathSequence descendants as source packets (their footnotes are only enumerated, as auxiliary locations of the Equation packet), execute callbacks, weaken read/position/authority validation, change retries or create a second identity domain."
 [[claims]]
 id = "internal"
 level = "must-not"

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/page_running.md
-//! @prompt-hash df57523d
+//! @prompt-hash 19bbffc4
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -1382,6 +1382,18 @@ impl PlanBuilder<'_> {
             self.continues_reference = previous_continues;
             self.nodes[id.0].children.push((edge, packet));
         }
+        if self.allocate && !self.original && matches!(content, Content::Equation(_)) {
+            for footnote in opaque_footnotes(&self.nodes, id) {
+                let located = match footnote {
+                    Content::Located(located) => Some(located.location),
+                    other => match crate::compiler::realize::locate(other, self.ctx) {
+                        Content::Located(located) => Some(located.location),
+                        _other => None,
+                    },
+                };
+                self.nodes[id.0].auxiliary_locations.extend(located);
+            }
+        }
         Ok(id)
     }
 }
@@ -1680,6 +1692,30 @@ fn conditional_active(
         && super::bibliography::project_reference_root(&reference.content, keys).is_some()
 }
 
+fn opaque_footnotes(nodes: &[PlanNode], root: PacketId) -> Vec<Content> {
+    let mut found = Vec::new();
+    let mut pending = vec![root];
+    while let Some(node) = pending.pop().and_then(|id| nodes.get(id.0)) {
+        if node.math
+            && node.children.is_empty()
+            && !matches!(node.content, Content::Footnote(_))
+        {
+            let _ = node.content.map_content_pre(&mut |part| {
+                let footnote = match part {
+                    Content::Located(located) => located.body.source_body(),
+                    other => other.source_body(),
+                };
+                Ok(matches!(footnote, Content::Footnote(_)).then(|| {
+                    found.push(part.clone());
+                    part.clone()
+                }))
+            });
+        }
+        pending.extend(node.children.iter().rev().map(|(_, child)| *child));
+    }
+    found
+}
+
 fn selected_location(
     node: &PlanNode,
     keys: &std::collections::HashSet<String>,
@@ -1930,6 +1966,12 @@ impl Construction {
                     self.intr.counters.observe_location(location);
                     self.intr.state.observe_location(location);
                 }
+                if matches!(node.content, Content::Equation(_)) {
+                    for location in &node.auxiliary_locations {
+                        self.intr.counters.observe_location(*location);
+                        self.intr.state.observe_location(*location);
+                    }
+                }
             }
             self.observe_derived(event, node);
         }
@@ -2097,6 +2139,21 @@ impl Construction {
                         }
                         parent = source.source_parent;
                     }
+                }
+            }
+            if matches!(node.content, Content::Equation(_)) {
+                let footnotes = opaque_footnotes(&event.plan.nodes, event.packet);
+                for (footnote, location) in
+                    footnotes.iter().zip(&node.auxiliary_locations)
+                {
+                    super::walk::planned_root(
+                        footnote.source_body(),
+                        Some(*location),
+                        chain,
+                        None,
+                        &mut self.intr,
+                        &mut self.tags,
+                    );
                 }
             }
             if let Content::Label(label) = &node.content {
@@ -2870,6 +2927,13 @@ pub fn introspect_with_page_running(
                         locations.push(location);
                     }
                 }
+                if matches!(node.content, Content::Equation(_)) {
+                    for location in &node.auxiliary_locations {
+                        if seen.insert(*location) {
+                            locations.push(*location);
+                        }
+                    }
+                }
             }
             construction.apply(event)?;
         }
@@ -2885,9 +2949,13 @@ pub fn introspect_with_page_running(
                 .total_pages()
                 .ok_or_else(|| invalid_plan(Span::detached()))?;
             for event in events {
-                if let Some(location) = event.plan.node(event.packet).and_then(|node| {
-                    selected_location(node, &construction.bibliography_keys)
-                }) {
+                let Some(node) = event.plan.node(event.packet) else { continue };
+                let footnotes = matches!(node.content, Content::Equation(_))
+                    .then_some(&node.auxiliary_locations);
+                for location in selected_location(node, &construction.bibliography_keys)
+                    .into_iter()
+                    .chain(footnotes.into_iter().flatten().copied())
+                {
                     if let Some(mut position) = trace.data.positions.position_of(location)
                     {
                         position.page =

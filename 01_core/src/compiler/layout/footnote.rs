@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/footnote.md
-//! @prompt-hash fe3a2720
+//! @prompt-hash af5d0b22
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -302,8 +302,12 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             .unwrap_or(Content::Empty),
     };
     let marker = Content::superscript(marker_body);
-    super::space::retract_weak(layouter);
-    layouter.layout_content(&marker);
+    if matches!(layouter.footnote_marker_request, Some(None)) {
+        layouter.footnote_marker_request = Some(Some(marker.clone()));
+    } else {
+        super::space::retract_weak(layouter);
+        layouter.layout_content(&marker);
+    }
     if e.reference.is_some() {
         return;
     }

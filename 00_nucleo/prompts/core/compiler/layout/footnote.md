@@ -1,5 +1,5 @@
 # L0 — footnote
-Hash do Código: 76c0b191
+Hash do Código: 842d69fa
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/layout/footnote.rs`
@@ -357,3 +357,21 @@ suite of 2026-12-24 16:43), matching sections rise by twelve over the same base,
 all in the footnote sections, and no section changes to a worse class.
 
 Prepared on 2026-12-24 after the request (“Sim, medir as causas de layout de novo”): vanilla-parity correction of a layout position, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Footnotes inside a formula (2026-12-28)
+
+Measurement (base `870679cb9c`, clean tree; pinned vanilla): for
+`A $x #footnote[note] y$ B#footnote[two]` and `$ x #footnote[three] $`, vanilla
+shows the markers 1, 2, 3 and the three notes at the foot. The product printed
+the body `note` inside the line, lost the note and its number, and numbered the
+following footnote 1. The math layouter flattened the footnote to its text, and
+no layouter took the footnote's occurrence in document order. Vanilla writes
+the marker inside math on the baseline, as the product already does for
+`#super` there.
+
+Classification: language (content and numbering), vanilla-parity correction;
+no pipeline phase change (ADR-0107, ADR-0127 continuous flow).
+
+When the Layouter asks for the marker, the footnote queues its note as usual
+and hands the marker back without emitting it. The request is consumed by the
+first footnote, so footnotes inside that note are emitted normally.

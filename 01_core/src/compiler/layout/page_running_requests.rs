@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/page_running_requests.md
-//! @prompt-hash 2f974d53
+//! @prompt-hash f46b7e20
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -940,6 +940,17 @@ impl<'a, M: super::FontMetrics, S: crate::entities::image_sizer::ImageSizer>
             }
         }
         None
+    }
+
+    pub(super) fn planned_equation_footnotes(
+        &self,
+    ) -> Vec<crate::entities::location::Location> {
+        self.page_running_pass
+            .as_ref()
+            .and_then(|pass| pass.cursor.as_ref())
+            .filter(|cursor| cursor.generated_edges.is_empty())
+            .and_then(|cursor| cursor.plan.node(cursor.packet))
+            .map_or_else(Vec::new, |node| node.auxiliary_locations.clone())
     }
 
     pub(super) fn planned_child_cursor(

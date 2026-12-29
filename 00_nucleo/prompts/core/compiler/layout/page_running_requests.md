@@ -1,5 +1,5 @@
 # L0 — Physical page running-content request protocol
-Hash do Código: 9ed9e7de
+Hash do Código: 2c59d6b8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -479,3 +479,7 @@ vanilla comparison.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`PageRunningNumberingInputInvalid`, `PageRunningContributionInvalid`, `PageRunningResolutionInvalid`, `TableHeaderReplayNeedsOccurrence`, `GeneratedWrapperEdgeInvalid`, `PlannedSourceChildMissing`, `PageTemplateBindingMissing`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Footnotes of a planned equation body (2026-12-28)
+
+`planned_equation_footnotes` returns the auxiliary locations of the packet under the current cursor (the plan lists there the footnotes of an equation, see `compiler/introspect/page_running.md`), and nothing outside a planned pass or inside generated content.

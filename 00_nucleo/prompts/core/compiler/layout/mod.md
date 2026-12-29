@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: 370975aa
+Hash do Código: ac17ad56
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -1072,3 +1072,20 @@ hidden block does not treat a page holding them as empty. See
 Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
 correction of page geometry; reviewed and approved by
 the user on 2026-12-25 (“Sim, aprovo”).
+
+## Footnotes inside a formula (2026-12-28)
+
+Measurement (base `870679cb9c`, clean tree; pinned vanilla): for
+`A $x #footnote[note] y$ B#footnote[two]` and `$ x #footnote[three] $`, vanilla
+shows the markers 1, 2, 3 and the three notes at the foot. The product printed
+the body `note` inside the line, lost the note and its number, and numbered the
+following footnote 1. The math layouter flattened the footnote to its text, and
+no layouter took the footnote's occurrence in document order. Vanilla writes
+the marker inside math on the baseline, as the product already does for
+`#super` there.
+
+Classification: language (content and numbering), vanilla-parity correction;
+no pipeline phase change (ADR-0107, ADR-0127 continuous flow).
+
+The Layouter carries the pending request for a footnote marker between the
+equation and footnote layouts.
