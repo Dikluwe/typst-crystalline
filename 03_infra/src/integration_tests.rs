@@ -7361,4 +7361,43 @@ mod lost_formula_content_tests {
             }
         }
     }
+
+    fn real_text(src: &str) -> String {
+        let dir = std::env::temp_dir().join(format!(
+            "extended-shape-{}-{}",
+            std::process::id(),
+            src.len()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world =
+            SystemWorld::new(&dir, "main.typ").unwrap().with_fonts_and_system(&[]);
+        let source = world.source(world.main()).unwrap();
+        let (module, _) = crate::pipeline::eval_to_module_with_sink(&world, &source);
+        let content = module.unwrap().content().unwrap().clone();
+        let intr =
+            typst_core::compiler::introspect::introspect_with_introspector(&content);
+        let (content, intr) = crate::pipeline::expand_context_blocks_and_reintrospect(
+            content, &intr, &world, &source,
+        )
+        .unwrap();
+        let doc = typst_core::compiler::layout::layout_with_introspector_and_metrics(
+            &content,
+            intr,
+            crate::font_metrics::FallbackFontMetrics::new(&world),
+            crate::image_sizer::ImageSizeImageSizer,
+            11.0,
+        )
+        .unwrap();
+        doc.pages[0].plain_text()
+    }
+
+    #[test]
+    fn an_extended_shape_does_not_add_its_italic_correction_to_the_advance() {
+        for body in ["integral", "stretch(integral, size: #100%)", "lr(integral)"] {
+            let width = real_text(&format!("#context measure(${body}$).width"));
+            assert_eq!(width, "7.32pt", "{body}");
+        }
+        assert_eq!(real_text("#context measure($f$).width"), "6.38pt");
+    }
 }

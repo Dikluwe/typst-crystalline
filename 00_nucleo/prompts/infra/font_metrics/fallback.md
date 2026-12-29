@@ -1,5 +1,5 @@
 # L0 — infra/font_metrics/fallback
-Hash do Código: ea466d35
+Hash do Código: 77e10eaa
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/fallback-selection.toml sha256:934979e5e3d19d62b8dff899dcc462783b0522bf8bbde4c2bdbd1385e4c7f949
@@ -519,3 +519,19 @@ Prepared on 2026-12-25 after the request (“Sim, emoji”) and the approval of
 the new `FontMetrics` method (“Sim, aprovo o método”): vanilla-parity
 correction of line heights, without a pipeline phase change; reviewed and approved by
 the user on 2026-12-25 (“Sim, aprovo”).
+
+## Italic correction and extended shapes (2026-12-28)
+
+Measurement (base `7cf47552e3`, clean tree; pinned vanilla; 11pt, New Computer
+Modern Math; `measure(...).width`): `$integral$` 7.32pt in vanilla and 9.3pt in
+the product; `$integral_0^1$` 12.31pt and 14.29pt; `$integral f$` 15.53pt and
+17.51pt; `$sum$` and `$f$` equal. Vanilla adds the italics correction to a
+glyph's advance only when the font does not list the glyph as an extended shape
+(`typst-layout/src/math/fragment/glyph.rs:210-214`). The correction itself stays
+available for script and accent placement.
+
+Classification: geometry, vanilla-parity correction (ADR-0107), continuous flow
+(ADR-0127).
+
+The advance of a singular math glyph receives the italic correction only when
+the glyph is not an extended shape.

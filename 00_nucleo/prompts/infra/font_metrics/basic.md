@@ -1,5 +1,5 @@
 # L0 — infra/font_metrics/basic
-Hash do Código: 666cdf43
+Hash do Código: ab9e42dc
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/font_metrics/basic.rs`
@@ -285,3 +285,19 @@ Test: `r10_real_face_runs_keep_absolute_tracking_and_scale_em_tracking` (RED bef
 Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.
+
+## Italic correction and extended shapes (2026-12-28)
+
+Measurement (base `7cf47552e3`, clean tree; pinned vanilla; 11pt, New Computer
+Modern Math; `measure(...).width`): `$integral$` 7.32pt in vanilla and 9.3pt in
+the product; `$integral_0^1$` 12.31pt and 14.29pt; `$integral f$` 15.53pt and
+17.51pt; `$sum$` and `$f$` equal. Vanilla adds the italics correction to a
+glyph's advance only when the font does not list the glyph as an extended shape
+(`typst-layout/src/math/fragment/glyph.rs:210-214`). The correction itself stays
+available for script and accent placement.
+
+Classification: geometry, vanilla-parity correction (ADR-0107), continuous flow
+(ADR-0127).
+
+Same rule as the fallback metrics: no italic correction in the advance of an
+extended shape.

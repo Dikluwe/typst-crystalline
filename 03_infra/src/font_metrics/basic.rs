@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/font_metrics/basic.md
-//! @prompt-hash 149d9350
+//! @prompt-hash 695b838e
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -348,6 +348,7 @@ impl FontMetrics for FontBookMetrics<'_> {
                     .tables()
                     .math
                     .and_then(|m| m.glyph_info)
+                    .filter(|gi| gi.extended_shapes.is_none_or(|c| c.get(gid).is_none()))
                     .and_then(|gi| gi.italic_corrections)
                     .and_then(|ic| ic.get(gid))
                 {

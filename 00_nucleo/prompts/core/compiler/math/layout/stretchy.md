@@ -1,5 +1,5 @@
 # L0 — math/layout/stretchy
-Hash do Código: 661c99ef
+Hash do Código: c7c1340e
 
 
 **Layer:** L1
@@ -79,3 +79,20 @@ argument is removed. This section does not change the difference.
 the sign.
 
 Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).
+
+## Italic correction and extended shapes (2026-12-28)
+
+Measurement (base `7cf47552e3`, clean tree; pinned vanilla; 11pt, New Computer
+Modern Math; `measure(...).width`): `$integral$` 7.32pt in vanilla and 9.3pt in
+the product; `$integral_0^1$` 12.31pt and 14.29pt; `$integral f$` 15.53pt and
+17.51pt; `$sum$` and `$f$` equal. Vanilla adds the italics correction to a
+glyph's advance only when the font does not list the glyph as an extended shape
+(`typst-layout/src/math/fragment/glyph.rs:210-214`). The correction itself stays
+available for script and accent placement.
+
+Classification: geometry, vanilla-parity correction (ADR-0107), continuous flow
+(ADR-0127).
+
+When the base glyph is picked, the correction added to its advance is what the
+metrics add to the math advance of the character (their difference from the
+text-item advance), so an extended shape gets none.

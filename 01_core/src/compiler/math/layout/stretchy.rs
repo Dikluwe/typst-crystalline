@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/stretchy.md
-//! @prompt-hash bd4a198d
+//! @prompt-hash 9bfd555b
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -218,8 +218,10 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
                 let mut x_advance =
                     style.size * (picked.hor_advance / self.constants.upem);
                 if is_base_glyph {
-                    x_advance +=
-                        self.metrics.char_italics_correction(c, style.size, style);
+                    let text = c.to_string();
+                    let text_item = TextStyle { math_text_item: true, ..style.clone() };
+                    x_advance += self.metrics.advance(&text, style.size, style)
+                        - self.metrics.advance(&text, style.size, &text_item);
                 }
                 return MathBox {
                     width: x_advance.val(),

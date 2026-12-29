@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/font_metrics/fallback.md
-//! @prompt-hash 92b37fae
+//! @prompt-hash 6f03c5b6
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -389,6 +389,11 @@ impl FontMetrics for FallbackFontMetrics<'_> {
                             .tables()
                             .math
                             .and_then(|m| m.glyph_info)
+                            .filter(|gi| {
+                                gi.extended_shapes.is_none_or(|c| {
+                                    c.get(ttf_parser::GlyphId(gid)).is_none()
+                                })
+                            })
                             .and_then(|gi| gi.italic_corrections)
                             .and_then(|ic| ic.get(ttf_parser::GlyphId(gid)))
                         {
