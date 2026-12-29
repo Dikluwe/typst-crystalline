@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_emission
-Hash do Código: 910cb74a
+Hash do Código: 0ce8f791
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -466,3 +466,24 @@ A span is drawn from the row it starts in, so that row needs room for the whole 
 ## Trial layout of a row without a height limit (2026-12-28)
 
 While a row is laid out on trial for cutting, the region height is unlimited, so blocks do not break pages; the height is restored before the fragments are built. A cell holding an unbreakable block keeps the row whole, like content aligned by the region height.
+
+## Headers and rowspan blocks at the end of a region (2026-12-28)
+
+**Measurement.** 2026-12-28, pinned vanilla (binary SHA-256 `e36333ee02be…`) and the release product of `a1746b4813`: 33 tables at 12 vertical offsets on a 140pt × 120pt page, and two-column tables of 10, 20 and 30 rows after 0 to 900 words of text on A4. Of the 396 small-page cases 301 are exact; of the 96 A4 cases 60 are exact, because a grid that fit a page but not the rest of the current one moved whole.
+
+**Decided behavior.** A grid is no longer moved whole (see `tracks.md`). A header starts a new region when it does not fit together with the headers stacked right after it and the first body row, or, when that row can be cut, its first admissible lines, plus a repeated footer when nothing of the grid is in the region yet. A header replaced at once by one of the same or a lower level anchors nothing. When the stack with its row is taller than a page, each header keeps only the next row. Rows covered by a rowspan that starts in a row move together when they fit a page. Nothing starts a new region from the top of a page.
+
+**Rules touched.**
+
+| Rule | Vanilla | Edges | (1) What it is | (2a) Vanilla lets the user control | (2b) The product honors |
+|---|---|---|---|---|---|
+| H4: a header is not left alone at the end of a region | `typst-layout/src/grid/repeated.rs:276-300`, `typst-layout/src/grid/layouter.rs:1604-1618` | stacked and replaced levels, `repeat: false`, split, fixed, rowspan and unbreakable first rows, gutter, stack taller than the page | arbitrary choice: one row or one line is enough | no | no control, same choice |
+| Short-lived headers have no prevention | `typst-library/src/layout/grid/resolve.rs:1847`, `typst-layout/src/grid/repeated.rs:83` | consecutive headers of one level | rule | yes, by header levels | yes |
+| H7: a repeated footer does not stay alone with the header | `typst-layout/src/grid/layouter.rs:1631-1650` | footer with and without header, gutter | arbitrary choice | no | no control, same choice |
+| Rows of an unbreakable rowspan move together | `typst-layout/src/grid/rowspans.rs:237-300` | fixed rows covered by a rowspan | rule | yes, `breakable` | partly: automatic rows of a span also move together, where vanilla may split them |
+
+H4 and H7 were candidates for a parameter in the pilot; no parameter is created.
+
+**Limits.** A rowspan is still not split across regions. A header stack taller than the page, multiple page columns, nested and breakable figures keep their differences from vanilla. In two of the A4 cases the text after the table breaks one line differently.
+
+Prepared on 2026-12-28 as the next grid package requested through the coordinating session: vanilla-parity correction without a protected contract or pipeline phase change.

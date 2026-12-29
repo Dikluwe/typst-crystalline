@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/tracks
-Hash do Código: 30931c52
+Hash do Código: 7955773d
 
 
 
@@ -460,3 +460,6 @@ Prepared on 2026-12-28 as the next grid package requested through the coordinati
 
 Prepared on 2026-12-28 as the next grid package requested through the coordinating session: vanilla-parity correction without a protected contract or pipeline phase change.
 
+## A grid that does not fit the rest of the page starts there (2026-12-28)
+
+The move of the whole grid to a new page, made when its fixed and automatic rows did not fit the rest of the current one, now applies only to grids with fractional rows, whose sizes need the final region. Other grids start where they are and break by rows; headers and rowspan blocks are kept by `cell_emission.md`. Vanilla breaks grids by rows (`typst-layout/src/grid/layouter.rs:1233-1300`).

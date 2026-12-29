@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_emission.md
-//! @prompt-hash f68361ee
+//! @prompt-hash c6b03cc4
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -58,6 +58,49 @@ fn overflows_in_place(cell: &Content) -> bool {
     }
 }
 
+struct TrialRow<'b> {
+    measured_cells: &'b mut measurement_cache::MeasuredCells,
+    placed_cells: &'b [PlacedCell],
+    cells: &'b [usize],
+    row_h: f64,
+    local_start_y: f64,
+    col_starts: &'b [f64],
+    resolved_widths: &'b [f64],
+    row_heights: &'b [f64],
+    row_tracks: &'b [TrackSizing],
+    inset: Sides<Length>,
+    table_alignment: Option<&'b crate::entities::elements::table::TableAlignment>,
+    stroke: Option<&'b Stroke>,
+    fill: Option<&'b Color>,
+    mirror: Option<f64>,
+}
+
+fn spanned_block(cells: &[PlacedCell], row: usize) -> Option<usize> {
+    let mut end = cells
+        .iter()
+        .filter(|cell| cell.row == row && cell.rowspan > 1)
+        .map(|cell| cell.row + cell.rowspan)
+        .max()?;
+    while let Some(longer) = cells
+        .iter()
+        .filter(|cell| cell.row > row && cell.row < end && cell.row + cell.rowspan > end)
+        .map(|cell| cell.row + cell.rowspan)
+        .max()
+    {
+        end = longer;
+    }
+    Some(end)
+}
+
+fn replaced_at_once(
+    groups: &[crate::entities::elements::table::TableHeaderRange],
+    group: &crate::entities::elements::table::TableHeaderRange,
+) -> bool {
+    groups
+        .iter()
+        .any(|next| next.start == group.end && next.level <= group.level)
+}
+
 pub(super) struct GridEmissionInput<'b> {
     pub(super) paint_borders: bool,
     pub(super) header_groups: &'b [crate::entities::elements::table::TableHeaderRange],
@@ -82,6 +125,90 @@ pub(super) struct GridEmissionInput<'b> {
 }
 
 impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
+    fn row_may_be_cut(
+        &self,
+        row: usize,
+        row_tracks: &[TrackSizing],
+        placed_cells: &[PlacedCell],
+        cells: &[usize],
+        planned: bool,
+    ) -> bool {
+        matches!(TrackSizing::at(row_tracks, row), None | Some(TrackSizing::Auto))
+            && self.page_config.height.is_finite()
+            && !self.is_sub_frame
+            && !self.column_mode
+            && self.page_columns.is_none()
+            && !placed_cells
+                .iter()
+                .any(|p| p.rowspan > 1 && p.row <= row && row < p.row + p.rowspan)
+            && !cells.iter().any(|&i| unbreakable_cell(&placed_cells[i].body))
+            && !cells.iter().any(|&i| stays_in_one_region(&placed_cells[i].body))
+            && !planned
+            && self.decoration_lines_collector.is_none()
+    }
+
+    fn trial_row_fragments(
+        &mut self,
+        input: TrialRow<'_>,
+    ) -> Option<row_pagination::RowFragments> {
+        let TrialRow {
+            measured_cells,
+            placed_cells,
+            cells,
+            row_h,
+            local_start_y,
+            col_starts,
+            resolved_widths,
+            row_heights,
+            row_tracks,
+            inset,
+            table_alignment,
+            stroke,
+            fill,
+            mirror,
+        } = input;
+        let origin = self.regions.current.cursor_y.0;
+        let notes = self.pending_footnote_bodies.len();
+        let height = self.regions.current.height;
+        self.regions.current.height = f64::MAX;
+        let mut produced = Vec::new();
+        for &index in cells {
+            let placed = &placed_cells[index];
+            let saved_alignment = self.cell_align;
+            if let Some(alignment) = table_alignment {
+                self.cell_align =
+                    crate::compiler::stdlib::table_alignment_at(alignment, placed.col);
+            }
+            let first = self.regions.current.current_items.len();
+            self.emit_grid_cell_body(
+                measured_cells,
+                placed,
+                origin,
+                local_start_y,
+                col_starts,
+                resolved_widths,
+                row_heights,
+                row_tracks,
+                inset,
+                stroke,
+                fill,
+                mirror,
+            );
+            self.cell_align = saved_alignment;
+            produced.push(self.regions.current.current_items.split_off(first));
+        }
+        self.regions.current.height = height;
+        // A note must stay on the page of its marker, so its row stays whole.
+        row_pagination::RowFragments::new(
+            &self.metrics,
+            &produced,
+            origin,
+            row_h,
+            crate::compiler::text_costs::prevention(&self.chain),
+        )
+        .filter(|_| self.pending_footnote_bodies.len() == notes)
+    }
+
     pub(super) fn emit_grid_cells_planned(
         &mut self,
         input: GridEmissionInput<'_>,
@@ -233,6 +360,76 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         // Whether the region holds header rows and, separately, a body row.
         let (mut headers_in_region, mut body_in_region) = (false, false);
         let mut cut: Option<row_pagination::RowFragments> = None;
+        let mut anchored = vec![None; num_rows_produced_final];
+        let body_end = footer_group.map_or(num_rows_produced_final, |(start, _)| start);
+        let mut covered = 0;
+        let capacity = self.regions.current.height - self.page_config.margin.vertical();
+        for group in header_groups {
+            if group.start < covered {
+                continue;
+            }
+            let mut last = group;
+            let mut short_lived = replaced_at_once(header_groups, last);
+            while let Some(next) =
+                header_groups.iter().find(|next| next.start == last.end)
+            {
+                last = next;
+                short_lived |= replaced_at_once(header_groups, last);
+            }
+            if short_lived {
+                continue;
+            }
+            let end = last.end;
+            let mut height: f64 = (group.start..end)
+                .map(|row| {
+                    row_heights[row] + self.grid_row_gaps.get(row).copied().unwrap_or(0.0)
+                })
+                .sum();
+            if end >= body_end {
+                continue;
+            }
+            {
+                let mut first = measured_cells
+                    .span_heights
+                    .iter()
+                    .filter(|(start, _)| *start == end)
+                    .fold(row_heights[end], |need, (_, span)| need.max(*span));
+                if self.row_may_be_cut(
+                    end,
+                    row_tracks,
+                    placed_cells,
+                    &cells_per_row[end],
+                    routes.is_some(),
+                ) {
+                    let trial = self.capture_flow_suffix_checkpoint();
+                    let fragments = self.trial_row_fragments(TrialRow {
+                        measured_cells: &mut *measured_cells,
+                        placed_cells,
+                        cells: &cells_per_row[end],
+                        row_h: row_heights[end],
+                        local_start_y,
+                        col_starts,
+                        resolved_widths,
+                        row_heights,
+                        row_tracks,
+                        inset,
+                        table_alignment,
+                        stroke,
+                        fill,
+                        mirror,
+                    });
+                    if let Some(fragments) = fragments {
+                        first = fragments.minimum();
+                    }
+                    self.restore_measurement_checkpoint(trial);
+                }
+                height += first;
+            }
+            covered = end;
+            if height <= capacity {
+                anchored[group.start] = Some(height);
+            }
+        }
         let mut row_idx = 0;
         while row_idx < num_rows_produced_final {
             let mut row_h = row_heights[row_idx];
@@ -259,61 +456,35 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             let too_tall = self.regions.current.cursor_y.0 + row_h + footer_height
                 > self.page_bottom_limit() + 1e-6;
             if cut.is_none()
-                && auto_row
                 && too_tall
-                && !spanned
-                && !cells_per_row[row_idx]
-                    .iter()
-                    .any(|&i| unbreakable_cell(&placed_cells[i].body))
-                && !cells_per_row[row_idx]
-                    .iter()
-                    .any(|&i| stays_in_one_region(&placed_cells[i].body))
-                && routes.is_none()
-                && self.decoration_lines_collector.is_none()
+                && !header_row
+                && !footer_row
+                && self.row_may_be_cut(
+                    row_idx,
+                    row_tracks,
+                    placed_cells,
+                    &cells_per_row[row_idx],
+                    routes.is_some(),
+                )
             {
-                let origin = self.regions.current.cursor_y.0;
                 // The cells are laid out on trial: a row that stays whole leaves no trace.
                 let trial = self.capture_flow_suffix_checkpoint();
-                let notes = self.pending_footnote_bodies.len();
-                let height = self.regions.current.height;
-                self.regions.current.height = f64::MAX;
-                let mut produced = Vec::new();
-                for &index in &cells_per_row[row_idx] {
-                    let placed = &placed_cells[index];
-                    let saved_alignment = self.cell_align;
-                    if let Some(alignment) = table_alignment {
-                        self.cell_align = crate::compiler::stdlib::table_alignment_at(
-                            alignment, placed.col,
-                        );
-                    }
-                    let first = self.regions.current.current_items.len();
-                    self.emit_grid_cell_body(
-                        measured_cells,
-                        placed,
-                        origin,
-                        local_start_y,
-                        col_starts,
-                        resolved_widths,
-                        row_heights,
-                        row_tracks,
-                        inset,
-                        stroke,
-                        fill,
-                        mirror,
-                    );
-                    self.cell_align = saved_alignment;
-                    produced.push(self.regions.current.current_items.split_off(first));
-                }
-                self.regions.current.height = height;
-                // A note must stay on the page of its marker, so its row stays whole.
-                cut = row_pagination::RowFragments::new(
-                    &self.metrics,
-                    &produced,
-                    origin,
+                cut = self.trial_row_fragments(TrialRow {
+                    measured_cells: &mut *measured_cells,
+                    placed_cells,
+                    cells: &cells_per_row[row_idx],
                     row_h,
-                    crate::compiler::text_costs::prevention(&self.chain),
-                )
-                .filter(|_| self.pending_footnote_bodies.len() == notes);
+                    local_start_y,
+                    col_starts,
+                    resolved_widths,
+                    row_heights,
+                    row_tracks,
+                    inset,
+                    table_alignment,
+                    stroke,
+                    fill,
+                    mirror,
+                });
                 if cut.is_none() {
                     self.restore_measurement_checkpoint(trial);
                 }
@@ -336,13 +507,17 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     .max(0.0);
             }
             if let Some(start) = repeated_footer.filter(|start| row_idx < *start) {
-                let required = header_groups.iter().find(|g| g.start == row_idx).map_or(
-                    row_h,
-                    |g| {
-                        row_heights[g.start..g.end].iter().sum::<f64>()
-                            + row_heights.get(g.end).copied().unwrap_or(0.0)
-                    },
-                );
+                let required = anchored[row_idx].unwrap_or_else(|| {
+                    header_groups
+                        .iter()
+                        .find(|g| {
+                            g.start == row_idx && !replaced_at_once(header_groups, g)
+                        })
+                        .map_or(row_h, |g| {
+                            row_heights[g.start..g.end].iter().sum::<f64>()
+                                + row_heights.get(g.end).copied().unwrap_or(0.0)
+                        })
+                });
                 let cursor = self.regions.current.cursor_y.0;
                 if rows_in_region
                     && !only_headers
@@ -411,9 +586,14 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             let header_height: f64 = starting.map_or(row_h, |i| {
                 row_heights[header_groups[i].start..header_groups[i].end].iter().sum()
             });
-            let required = starting.map_or(row_h, |i| {
-                header_height
-                    + row_heights.get(header_groups[i].end).copied().unwrap_or(0.0)
+            let required = anchored[row_idx].unwrap_or_else(|| {
+                header_groups
+                    .iter()
+                    .find(|g| g.start == row_idx && !replaced_at_once(header_groups, g))
+                    .map_or(row_h, |g| {
+                        row_heights[g.start..g.end].iter().sum::<f64>()
+                            + row_heights.get(g.end).copied().unwrap_or(0.0)
+                    })
             });
             let capacity =
                 self.regions.current.height - self.page_config.margin.vertical();
@@ -425,10 +605,17 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             if let Some(index) = starting.filter(|_| oversized) {
                 too_large[index] = true;
             }
-            if !header_groups.is_empty()
+            let opens_region = !rows_in_region
+                && (starting.is_none() || anchored[row_idx].is_some())
+                && repeated_footer.is_some_and(|start| row_idx < start);
+            let held = required + if opens_region { footer_height } else { 0.0 };
+            let below_top =
+                self.regions.current.cursor_y.0 > self.page_config.margin.top + 1e-6;
+            if (!header_groups.is_empty() || repeated_footer.is_some())
                 && !oversized
                 && !only_headers
-                && self.grid_row_breaks(self.regions.current.cursor_y.0, required)
+                && below_top
+                && self.grid_row_breaks(self.regions.current.cursor_y.0, held)
             {
                 open_vsegments.close_region(self);
                 flush_all_vsegments(&mut open_vsegments, self);
@@ -583,7 +770,19 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     .iter()
                     .filter(|(start, _)| *start == row_idx)
                     .fold(row_h, |need, (_, height)| need.max(height.min(capacity)));
-                self.paginate_grid_row(spanned_need, &mut open_vsegments);
+                let block = spanned_block(placed_cells, row_idx)
+                    .filter(|end| *end <= num_rows_produced_final)
+                    .map(|end| {
+                        row_heights[row_idx..end].iter().sum::<f64>()
+                            + (row_idx..end - 1)
+                                .filter_map(|row| self.grid_row_gaps.get(row))
+                                .sum::<f64>()
+                    })
+                    .filter(|height| *height <= capacity);
+                self.paginate_grid_row(
+                    block.map_or(spanned_need, |height| spanned_need.max(height)),
+                    &mut open_vsegments,
+                );
             }
             if let Some(index) = starting {
                 capture = Some((index, self.pages.len(), self.locator.checkpoint()));
@@ -669,13 +868,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                 let next_on_same_page = complete
                     && !header_groups.iter().any(|g| g.end == row_idx + 1)
                     && row_heights.get(row_idx + 1).is_some_and(|height| {
-                        let required = header_groups
-                            .iter()
-                            .find(|g| g.start == row_idx + 1)
-                            .map_or(*height, |g| {
-                                row_heights[g.start..g.end].iter().sum::<f64>()
-                                    + row_heights.get(g.end).copied().unwrap_or(0.0)
-                            });
+                        let required = anchored[row_idx + 1].unwrap_or(*height);
                         !self.grid_row_breaks(
                             row_start_y + row_h + gap.unwrap_or(0.0),
                             required,

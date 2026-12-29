@@ -314,19 +314,58 @@ mod smoke {
         content::Content,
         elements::{
             grid::{GridElem, GridSpec},
+            grid_cell::GridCellElem,
             grid_footer::GridFooterElem,
             grid_header::GridHeaderElem,
             shape::ShapeElem,
         },
         image_sizer::NullImageSizer,
         introspector::{Introspector, TagIntrospector},
-        layout_types::{FrameItem, Length, PageMarginSpec, PageMargins},
+        layout_types::{FrameItem, Length, PageMarginSpec, PageMargins, TrackSizing},
     };
     use comemo::Track;
     use std::sync::Arc;
 
     /// Baselines of the words of each page of a grid on a short page.
     fn pages(
+        cells: Vec<Content>,
+        header: Option<Content>,
+        footer: Option<Content>,
+    ) -> Vec<Vec<f64>> {
+        laid_out(None, (vec![], vec![]), cells, header, footer)
+    }
+
+    fn block_of(height: f64) -> Content {
+        Content::Shape(Arc::new(ShapeElem {
+            extra: Default::default(),
+            origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
+            rect_radius: None,
+            rect_stroke: None,
+            relative_line: None,
+            kind: crate::entities::geometry::ShapeKind::Rect,
+            width: Some(Box::new(crate::entities::value::Value::Length(Length::pt(
+                10.0,
+            )))),
+            height: Some(Box::new(crate::entities::value::Value::Length(Length::pt(
+                height,
+            )))),
+            fill: None,
+            stroke: None,
+            fill_rule: Default::default(),
+        }))
+    }
+
+    fn words(pages: &[Vec<f64>]) -> Vec<usize> {
+        pages.iter().map(Vec::len).collect()
+    }
+
+    fn texts(count: usize) -> Vec<Content> {
+        (0..count).map(|_| Content::text("w")).collect()
+    }
+
+    fn laid_out(
+        lead: Option<f64>,
+        (columns, rows): (Vec<TrackSizing>, Vec<TrackSizing>),
         cells: Vec<Content>,
         header: Option<Content>,
         footer: Option<Content>,
@@ -347,11 +386,11 @@ mod smoke {
         l.regions.current.cursor_x = crate::entities::layout_types::Pt(10.0);
         l.regions.current.line_start_x = crate::entities::layout_types::Pt(10.0);
         l.regions.current.cursor_y = crate::entities::layout_types::Pt(10.0);
-        l.layout_content(&Content::Grid(Arc::new(GridElem {
+        let grid = Content::Grid(Arc::new(GridElem {
             spec: Some(Arc::new(GridSpec::default())),
             source_order: None,
-            columns: vec![],
-            rows: vec![],
+            columns,
+            rows,
             cells,
             hlines: vec![],
             vlines: vec![],
@@ -362,7 +401,11 @@ mod smoke {
             footer,
             stroke: None,
             fill: None,
-        })));
+        }));
+        if let Some(height) = lead {
+            l.layout_content(&block_of(height));
+        }
+        l.layout_content(&grid);
         l.finish()
             .pages
             .iter()
@@ -503,5 +546,51 @@ mod smoke {
     #[test]
     fn a_cell_with_an_unbreakable_block_stays_whole() {
         assert_eq!(pages(vec![block(broken(1, 14), false)], None, None).len(), 1);
+    }
+
+    #[test]
+    fn a_grid_that_does_not_fit_the_rest_starts_there() {
+        let pages = laid_out(Some(40.0), Default::default(), texts(8), None, None);
+        assert_eq!(pages.len(), 2, "{pages:?}");
+        assert!(!pages[0].is_empty(), "{pages:?}");
+        assert_eq!(words(&pages).iter().sum::<usize>(), 8, "{pages:?}");
+    }
+
+    #[test]
+    fn stacked_headers_are_not_left_alone_at_the_end_of_a_page() {
+        let level = |level| {
+            Content::GridHeader(Arc::new(GridHeaderElem {
+                body: Content::text("H"),
+                repeat: true,
+                level,
+            }))
+        };
+        let mut cells = vec![level(1), level(2)];
+        cells.extend(texts(30));
+        let pages = laid_out(Some(45.0), Default::default(), cells, None, None);
+        assert_eq!(pages[0].len(), 0, "{pages:?}");
+    }
+
+    #[test]
+    fn rows_covered_by_a_rowspan_move_together() {
+        let span = Content::GridCell(Arc::new(GridCellElem {
+            body: Content::text("s"),
+            x: None,
+            y: None,
+            colspan: None,
+            rowspan: Some(2),
+            stroke: None,
+            side_strokes: None,
+            fill: None,
+            inset: None,
+            align: None,
+            breakable: None,
+        }));
+        let columns = vec![TrackSizing::Auto, TrackSizing::Auto];
+        let rows = vec![TrackSizing::Fixed(20.0)];
+        let mut cells = vec![span];
+        cells.extend(texts(30));
+        let pages = laid_out(Some(45.0), (columns, rows), cells, None, None);
+        assert_eq!(pages[0].len(), 0, "{pages:?}");
     }
 }
