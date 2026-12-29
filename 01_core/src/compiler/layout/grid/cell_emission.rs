@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_emission.md
-//! @prompt-hash 59e1ff50
+//! @prompt-hash f68361ee
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -22,9 +22,12 @@ fn unbreakable_cell(cell: &Content) -> bool {
     }
 }
 
-fn placed_by_region_height(cell: &Content) -> bool {
+fn stays_in_one_region(cell: &Content) -> bool {
     let mut found = false;
     cell.visit_content_static(&mut |content| {
+        if let Content::Block(e) = content {
+            found |= !e.breakable;
+        }
         if let Content::Align(e) = content {
             found |= matches!(
                 e.alignment.v,
@@ -264,7 +267,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     .any(|&i| unbreakable_cell(&placed_cells[i].body))
                 && !cells_per_row[row_idx]
                     .iter()
-                    .any(|&i| placed_by_region_height(&placed_cells[i].body))
+                    .any(|&i| stays_in_one_region(&placed_cells[i].body))
                 && routes.is_none()
                 && self.decoration_lines_collector.is_none()
             {
@@ -272,6 +275,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                 // The cells are laid out on trial: a row that stays whole leaves no trace.
                 let trial = self.capture_flow_suffix_checkpoint();
                 let notes = self.pending_footnote_bodies.len();
+                let height = self.regions.current.height;
+                self.regions.current.height = f64::MAX;
                 let mut produced = Vec::new();
                 for &index in &cells_per_row[row_idx] {
                     let placed = &placed_cells[index];
@@ -299,6 +304,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     self.cell_align = saved_alignment;
                     produced.push(self.regions.current.current_items.split_off(first));
                 }
+                self.regions.current.height = height;
                 // A note must stay on the page of its marker, so its row stays whole.
                 cut = row_pagination::RowFragments::new(
                     &self.metrics,

@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/row_pagination
-Hash do Código: ccbdbe25
+Hash do Código: 71346964
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -112,3 +112,19 @@ Prepared on 2026-12-24 after the user's request (“Corrija”): vanilla-parity 
 
 Prepared on 2026-12-28 at the user's request (“Quebra de linha”): vanilla-parity correction of the pagination of grid and table rows, without a protected contract or pipeline phase change.
 
+## Lists, enums and blocks in cut rows (2026-12-28)
+
+**Measurement.** 2026-12-28, pinned vanilla (binary SHA-256 `e36333ee02be…`) and the release product of `615a129ea4`: 22 cells at 11 vertical offsets on a 140pt × 120pt page. Of 242 cases 12 are exact and 3404 words present in vanilla are missing from the pages. List, enum and term items and blocks reach the cell as a block group, which keeps the row whole, and on trial the block broke the page on its own.
+
+**Decided behavior.** The trial layout of a row has no height limit, so nothing inside it breaks a page. A group with identity matrix and no clip is read as its children, placed at the group position, and the end of a paint root group ends a paragraph, so each list item has its own widows and orphans. A cell holding an unbreakable block keeps the row whole. The cut fragments carry the children without the group.
+
+**Rules touched.**
+
+| Rule | Vanilla | Edges | (1) What it is | (2a) Vanilla lets the user control | (2b) The product honors |
+|---|---|---|---|---|---|
+| Lists and blocks inside a cell break across regions line by line | `typst-layout/src/grid/layouter.rs:1149`, `typst-layout/src/flow/distribute.rs:345-370` | list, enum, terms, nested, loose, multi-line items, blocks, quote, header, footer, right to left | rule | yes, `block(breakable: false)` | yes |
+| Widows and orphans apply to each item paragraph | `typst-layout/src/flow/collect.rs:196-230` | items of one and three lines | arbitrary default costs | through `text.costs` | at the grid, not inside the cell |
+
+**Limits.** Filled, stroked or clipped blocks still keep the row whole, as do nested grids with strokes. A cut row loses the paint root of the blocks it cuts. The spacing between a paragraph and a list inside a cell and the wrap width of item text already differ from vanilla without a page break.
+
+Prepared on 2026-12-28 as the next grid package requested through the coordinating session: vanilla-parity correction without a protected contract or pipeline phase change.

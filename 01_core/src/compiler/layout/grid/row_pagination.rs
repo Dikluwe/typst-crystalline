@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/row_pagination.md
-//! @prompt-hash 72f866b0
+//! @prompt-hash 1f666db1
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -8,7 +8,9 @@
 
 use super::*;
 use crate::compiler::layout::{helpers::offset_frame_item, html_frame};
-use crate::entities::layout_types::{FrameItem, Pt, SemanticKind, TextStyle};
+use crate::entities::layout_types::{
+    FrameItem, Pt, SemanticKind, TextStyle, TransformMatrix,
+};
 
 /// The lines of one cell, laid out once and handed out region by region.
 pub(super) struct CellLines {
@@ -74,6 +76,26 @@ fn placement(item: &FrameItem) -> Option<Placement<'_>> {
     }
 }
 
+fn flatten(item: &FrameItem, out: &mut Vec<(FrameItem, bool)>) {
+    match item {
+        FrameItem::Group {
+            paint_root, matrix, clip_mask: None, pos, items, ..
+        } if *matrix == TransformMatrix::identity() => {
+            for child in items {
+                let mut child = child.clone();
+                offset_frame_item(&mut child, pos.x.0, pos.y.0);
+                flatten(&child, out);
+            }
+            if *paint_root {
+                if let Some(last) = out.last_mut() {
+                    last.1 = true;
+                }
+            }
+        }
+        other => out.push((other.clone(), false)),
+    }
+}
+
 impl CellLines {
     fn may_cut(&self, at: usize) -> bool {
         let Some(paragraph) = self.lines.get(at).map(|line| line.paragraph) else {
@@ -116,7 +138,11 @@ impl RowFragments {
             let mut items = Vec::new();
             let mut lines: Vec<Line> = Vec::new();
             let mut paragraph = 0;
+            let mut flat = Vec::new();
             for item in produced {
+                flatten(item, &mut flat);
+            }
+            for (item, closes_block) in &flat {
                 if matches!(item, FrameItem::Shape { pos, height, .. }
                     if items.is_empty() && fill.is_none()
                         && (pos.y.0 - origin).abs() < 1e-6
@@ -145,6 +171,9 @@ impl RowFragments {
                     item,
                     FrameItem::Semantic { kind: SemanticKind::ParbreakBoundary, .. }
                 ) {
+                    paragraph += 1;
+                }
+                if *closes_block {
                     paragraph += 1;
                 }
                 items.push(item.clone());
@@ -279,6 +308,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
 mod smoke {
     use crate::compiler::layout::{FixedMetrics, Layouter};
     use crate::entities::elements::align::AlignElem;
+    use crate::entities::elements::block::BlockElem;
     use crate::entities::layout_types::{Align2D, VAlign};
     use crate::entities::{
         content::Content,
@@ -453,5 +483,25 @@ mod smoke {
             body: broken(1, 14),
         }));
         assert_eq!(pages(vec![body], None, None).len(), 1);
+    }
+
+    fn block(body: Content, breakable: bool) -> Content {
+        let mut element = BlockElem::plain(body);
+        element.breakable = breakable;
+        Content::Block(Arc::new(element))
+    }
+
+    #[test]
+    fn lines_inside_blocks_continue_on_the_next_page() {
+        let items = (0..14).map(|_| block(Content::text("w"), true)).collect::<Vec<_>>();
+        let pages = pages(vec![Content::sequence(items)], None, None);
+        assert!(pages.len() > 1, "{pages:?}");
+        assert_eq!(pages.iter().map(Vec::len).sum::<usize>(), 14, "{pages:?}");
+        assert!(pages.iter().flatten().all(|&y| (10.0..=90.0).contains(&y)), "{pages:?}");
+    }
+
+    #[test]
+    fn a_cell_with_an_unbreakable_block_stays_whole() {
+        assert_eq!(pages(vec![block(broken(1, 14), false)], None, None).len(), 1);
     }
 }

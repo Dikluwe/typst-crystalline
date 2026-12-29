@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_emission
-Hash do Código: 846cfdba
+Hash do Código: 910cb74a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -462,3 +462,7 @@ Prepared on 2026-12-24 after the request (“Sim, grid RTL”): vanilla-parity c
 ## Page break before a row that starts a span (2026-12-28)
 
 A span is drawn from the row it starts in, so that row needs room for the whole height of the spanning cell, limited to the height of a region, and moves to the next region otherwise. Without this, growing the last covered row leaves the text of the span below the page. Vanilla splits a breakable span instead (`typst-layout/src/grid/rowspans.rs:94`), which the product does not do; under repeated headers the earlier behavior is kept.
+
+## Trial layout of a row without a height limit (2026-12-28)
+
+While a row is laid out on trial for cutting, the region height is unlimited, so blocks do not break pages; the height is restored before the fragments are built. A cell holding an unbreakable block keeps the row whole, like content aligned by the region height.
