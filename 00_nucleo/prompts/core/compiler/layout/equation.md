@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: 514e3a46
+Hash do Código: 64e4cfcd
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -747,3 +747,23 @@ the footnote is laid out.
 
 Limit: a footnote that a show rule wraps in something other than a location is
 not lifted.
+
+## A breakable display equation splits between its rows (2026-12-31)
+
+**Measured.** At base `4df579828c`, `#set page(width: 150pt, height: 90pt, margin: 8pt)`, `#show math.equation: set block(breakable: true)` and eight rows `a \ … \ h`: the pinned vanilla makes two pages (`a`–`e`, `f`–`h`); the product kept one page and lost `g` and `h` below it.
+
+**Reference.** `typst-layout/src/math/mod.rs`, `layout_equation_block`: with `BlockElem::breakable` the rows of the run are placed region by region; a row that does not fit ends the region when the region may progress; each region gets its own number, and empty regions get none.
+
+**Class.** Vanilla-parity correction; the default stays unbreakable and no contract, mode or phase changes (continuous flow under ADR-0127).
+
+**Decided behavior.** The equation is breakable only when `block.breakable: true` is declared inside the equation's own show scope (`show math.equation: set block(breakable: true)`), so a document `set block` does not reach it. A breakable display equation with more than one row, in paginated flow outside a sub-frame and outside an unbreakable block, is emitted in parts:
+
+- each part takes the rows that fit from its top to the bottom of the region; the first footnote of the region must fit below the last row, and a later footnote that does not fit migrates as it does in prose;
+- when no row fits and the part is not at the top of its region, the equation starts in the next region;
+- a row at the top of a region is placed even when it does not fit;
+- each part keeps the width and column alignment of the whole run, starts at the top of its region, and carries the equation number, aligned inside the part;
+- the footnotes of a row are queued, and their positions recorded, with the part that holds the row.
+
+An unbreakable equation is unchanged: when it is taller than the region it overflows, as in the reference.
+
+Limit: inside a sub-frame (table or grid cell, figure, boxed content) and in a planned body that contains located content, the equation is still emitted whole. A footnote of a split equation records the position of its part, not of its marker.

@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: d2004b23
+Hash do Código: 6467bc77
 
 
 
@@ -1015,3 +1015,7 @@ them). A realized carrier is classified by its visual content. A sequence that
 holds a prepared reference stays whole when flattened, because the context
 block that yields its supplement and the reference must reach the same
 Layouter.
+
+## Rows of a display run (2026-12-31)
+
+`layout_equation_rows` is `layout_equation_measured` plus one `EquationRow` per row of a block run laid out on the grid: the end of the row's items in the returned list (items are in row order), and its top, baseline and bottom relative to the equation baseline. Any other body yields no rows.

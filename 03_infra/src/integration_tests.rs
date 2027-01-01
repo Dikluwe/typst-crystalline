@@ -7462,4 +7462,66 @@ mod lost_formula_content_tests {
         );
         assert!(text.contains("(2,)"), "{text}");
     }
+
+    fn product_pages(src: &str) -> Vec<String> {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        let dir = std::env::temp_dir().join(format!(
+            "breakable-equation-{}-{}",
+            std::process::id(),
+            src.len()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world =
+            SystemWorld::new(&dir, "main.typ").unwrap().with_fonts_and_system(&[]);
+        let source = world.source(world.main()).unwrap();
+        let (pdf, _warnings) = crate::pipeline::compile_to_pdf_bytes(
+            &world,
+            &source,
+            crate::export::StreamMode::Compact,
+            crate::export::PdfTags::Disabled,
+        );
+        let mut child = Command::new("pdftotext")
+            .args(["-", "-"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("PDF integration validation requires pdftotext");
+        child.stdin.take().unwrap().write_all(&pdf.unwrap()).unwrap();
+        let output = child.wait_with_output().unwrap();
+        let text = String::from_utf8(output.stdout).unwrap();
+        let mut pages: Vec<String> = text
+            .split('\u{c}')
+            .map(|page| page.split_whitespace().collect())
+            .collect();
+        pages.pop();
+        pages
+    }
+
+    const SMALL: &str = "#set page(width: 150pt, height: 90pt, margin: 8pt)\n";
+    const BREAKABLE: &str = "#show math.equation: set block(breakable: true)\n";
+    const ROWS: &str = "$ a \\ b \\ c \\ d \\ e \\ f \\ g \\ h $\n";
+
+    #[test]
+    fn a_breakable_equation_continues_on_the_next_page() {
+        assert_eq!(product_pages(&format!("{SMALL}{BREAKABLE}{ROWS}")), ["𝑎𝑏𝑐𝑑𝑒", "𝑓𝑔ℎ"]);
+        let numbered = product_pages(&format!(
+            "{SMALL}{BREAKABLE}#set math.equation(numbering: \"(1)\")\n{ROWS}"
+        ));
+        assert_eq!(numbered.len(), 2, "{numbered:?}");
+        assert!(numbered.iter().all(|page| page.contains("(1)")), "{numbered:?}");
+        assert_eq!(
+            product_pages(&format!("{SMALL}#set block(breakable: true)\n{ROWS}")).len(),
+            1
+        );
+    }
+
+    #[test]
+    fn the_notes_of_a_split_equation_follow_their_rows() {
+        let pages = product_pages(&format!(
+            "{SMALL}{BREAKABLE}$ a #footnote[na] \\ b \\ c \\ d \\ e \\ f \\ g #footnote[ng] \\ h $\n"
+        ));
+        assert_eq!(pages, ["𝑎1𝑏𝑐𝑑1na", "𝑒𝑓𝑔22ng", "ℎ"]);
+    }
 }

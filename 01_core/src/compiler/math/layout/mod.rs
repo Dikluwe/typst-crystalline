@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash f71e7bdb
+//! @prompt-hash 69dcf6d9
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -475,6 +475,14 @@ pub struct EquationExtent {
     pub first_baseline: f64,
     /// Baseline da última linha relativa à baseline da equação.
     pub last_baseline: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EquationRow {
+    pub end: usize,
+    pub top: f64,
+    pub baseline: f64,
+    pub bottom: f64,
 }
 
 pub(super) fn math_rule(
@@ -1463,14 +1471,26 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         body: &Content,
         style: &TextStyle,
     ) -> (Vec<FrameItem>, EquationExtent) {
+        let (items, extent, _) = self.layout_equation_rows(body, style);
+        (items, extent)
+    }
+
+    pub fn layout_equation_rows(
+        &self,
+        body: &Content,
+        style: &TextStyle,
+    ) -> (Vec<FrameItem>, EquationExtent, Vec<EquationRow>) {
         let transformed =
             apply_math_default(&sequence_composition::without_math_spaces(body));
         let transformed =
             self.lr_multiline_view(&transformed, style).unwrap_or(transformed);
+        let mut rows = Vec::new();
         let (math_box, line_baselines) = match transformed.source_body() {
             Content::MathSequence(nodes) => {
                 if self.block && needs_grid_layout(nodes) {
-                    self.layout_grid_with_baselines(nodes, style)
+                    let (math_box, baselines, spans) = self.layout_run_rows(nodes, style);
+                    rows = spans;
+                    (math_box, baselines)
                 } else if needs_grid_layout(nodes) {
                     self.layout_grid_on_last_edge(nodes, style)
                 } else {
@@ -1598,7 +1618,8 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             | Content::ContextBlock(_)
             | Content::Dynamic(_) => (self.layout_node(&transformed, style), vec![0.0]),
         };
-        self.measure_box(math_box, &line_baselines)
+        let (items, extent) = self.measure_box(math_box, &line_baselines);
+        (items, extent, rows)
     }
 
     pub fn inline_fragments(

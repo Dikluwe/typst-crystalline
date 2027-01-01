@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/grid_composition
-Hash do Código: bdb2e924
+Hash do Código: e9fad04c
 
 ## Ownership and evidence
 
@@ -92,3 +92,7 @@ on 2026-12-25 about lines of a multiline equation.
 floor. A numerator or denominator still reserves the space down to the baseline.
 
 Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).
+
+## Rows of a display run (2026-12-31)
+
+`layout_run_rows` returns the same box and baselines as `layout_grid_with_baselines`, plus the item end, ascent and descent of each row, taken from the row's cells before placement.

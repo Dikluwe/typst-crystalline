@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/grid_composition.md
-//! @prompt-hash f767bbdf
+//! @prompt-hash 08c90b61
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -290,6 +290,15 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         nodes: &[Content],
         style: &TextStyle,
     ) -> (MathBox, Vec<f64>) {
+        let (math_box, baselines, _) = self.layout_run_rows(nodes, style);
+        (math_box, baselines)
+    }
+
+    pub(super) fn layout_run_rows(
+        &self,
+        nodes: &[Content],
+        style: &TextStyle,
+    ) -> (MathBox, Vec<f64>, Vec<super::EquationRow>) {
         let grid = partition_grid(nodes);
         let n_cols = grid.iter().map(|row| row.len()).max().unwrap_or(0);
         // Cada célula é Vec<Content> — envolver em MathSequence para layout_node.
@@ -354,6 +363,22 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
                 baseline += descent + row_gap.val() + next_ascent;
             }
         }
+        let mut end = 0;
+        let spans = grid_boxes
+            .iter()
+            .zip(&baselines)
+            .map(|(row, &baseline)| {
+                end += row.iter().map(|cell| cell.items.len()).sum::<usize>();
+                let ascent = row.iter().map(|cell| cell.ascent).fold(0.0, f64::max);
+                let descent = self.row_descent(row, false, 0.0);
+                super::EquationRow {
+                    end,
+                    top: baseline - ascent,
+                    baseline,
+                    bottom: baseline + descent,
+                }
+            })
+            .collect();
         let math_box = self.place_grid_boxes(
             grid_boxes,
             align,
@@ -363,7 +388,7 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             style,
             false,
         );
-        (math_box, baselines)
+        (math_box, baselines, spans)
     }
 }
 

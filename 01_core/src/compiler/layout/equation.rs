@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash 70f0b5ad
+//! @prompt-hash 5dac49b4
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -31,7 +31,7 @@ use crate::entities::{
 };
 
 use super::metrics::FontMetrics;
-use crate::compiler::math::layout::{EquationExtent, InlineFragment};
+use crate::compiler::math::layout::{EquationExtent, EquationRow, InlineFragment};
 
 type QueuedInlinePart = (Vec<FrameItem>, Option<EquationExtent>, Vec<InlineFragment>);
 
@@ -64,10 +64,41 @@ pub(super) struct EquationFont {
     font: FontList,
     weight: u16,
     no_fallback: bool,
+    breakable: bool,
+}
+
+struct RowNote {
+    row: usize,
+    location: Option<crate::entities::location::Location>,
+    body: (u32, Box<Content>, Content),
+    plan: Option<super::page_running_requests::Cursor>,
+    frame: Option<super::DeferredFootnoteFrame>,
 }
 
 /// The declarations made between the equation and the marker of its own
 /// show rules; empty when the equation has no such marker.
+fn make_room_for_number(ext: &mut EquationExtent, top_edge: f64, align: Align2D) {
+    let single = ext.line_count <= 1;
+    if single || matches!(align.v, Some(VAlign::Top)) {
+        ext.ascent = ext.ascent.max(top_edge);
+    }
+    if single || matches!(align.v, Some(VAlign::Bottom)) {
+        ext.descent = ext.descent.max(ext.last_baseline);
+    }
+}
+
+fn rows_extent(rows: &[EquationRow], width: f64) -> EquationExtent {
+    let last = rows.last();
+    EquationExtent {
+        width,
+        ascent: rows.first().map_or(0.0, |row| -row.top),
+        descent: last.map_or(0.0, |row| row.bottom),
+        line_count: rows.len().max(1),
+        first_baseline: 0.0,
+        last_baseline: last.map_or(0.0, |row| row.baseline),
+    }
+}
+
 fn declared_in_scope(chain: &StyleChain) -> StyleChain {
     let mut inside = Vec::new();
     for delta in chain.raw_deltas() {
@@ -93,7 +124,11 @@ fn declared_in_scope(chain: &StyleChain) -> StyleChain {
 }
 
 impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
-    fn lift_footnotes(&mut self, body: &Content) -> Content {
+    fn lift_footnotes(
+        &mut self,
+        body: &Content,
+        queued: &mut Vec<(bool, Option<crate::entities::location::Location>)>,
+    ) -> Content {
         let is_footnote = |node: &Content| match node.source_body() {
             Content::Located(e) => matches!(e.body.source_body(), Content::Footnote(_)),
             other => matches!(other, Content::Footnote(_)),
@@ -121,7 +156,12 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                     false,
                 );
             }
+            let before = self.pending_footnote_bodies.len();
             self.layout_content(node);
+            queued.push((
+                self.pending_footnote_bodies.len() > before,
+                self.current_location,
+            ));
             let marker = self.footnote_marker_request.take().flatten();
             Ok(Some(marker.unwrap_or(Content::Empty)))
         });
@@ -205,6 +245,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         // **P893** — `&math_style` propagado para que `FallbackFontMetrics`
         // resolva as constantes MATH reais da fonte activa, em vez de
         // `MathConstants::fallback()` incondicional.
+        let equation_breakable = font.breakable;
         let equation_location = self
             .current_location
             .expect("equation layout must have a stable location");
@@ -239,7 +280,12 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             self.style = saved_style;
             math::layout::PlannedExternalFrame { content, height, width, items }
         });
-        let lifted = planned_frame.is_none().then(|| self.lift_footnotes(body));
+        let notes_start = self.pending_footnote_bodies.len();
+        let mut lifted_notes = Vec::new();
+        let lifted = planned_frame
+            .is_none()
+            .then(|| self.lift_footnotes(body, &mut lifted_notes));
+        let source_body = body;
         let body = lifted.as_ref().unwrap_or(body);
         let fallback_callback_pass =
             math::layout::callbacks::MathCallbackPassState::new(None);
@@ -275,35 +321,45 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         } else {
             Vec::new()
         };
-        let (math_items, extent) = {
-            let (items, mut ext) = match planned_frame {
+        let numbered_top_edge = (block && numbering_active)
+            .then(|| self.metrics.text_edges(math_style.size, &math_style).0 .0);
+        let (math_items, extent, rows) = {
+            let (items, mut ext, rows) = match planned_frame {
                 Some(frame) => {
-                    math_layouter.layout_equation_from_external(frame, &math_style)
+                    let (items, ext) =
+                        math_layouter.layout_equation_from_external(frame, &math_style);
+                    (items, ext, Vec::new())
                 }
-                None => math_layouter.layout_equation_measured(body, &math_style),
+                None => math_layouter.layout_equation_rows(body, &math_style),
             };
-            if block && numbering_active {
-                let (top_edge, _) = self.metrics.text_edges(math_style.size, &math_style);
-                let single = ext.line_count <= 1;
-                if single || matches!(number_align.v, Some(VAlign::Top)) {
-                    ext.ascent = ext.ascent.max(top_edge.0);
-                }
-                if single || matches!(number_align.v, Some(VAlign::Bottom)) {
-                    ext.descent = ext.descent.max(ext.last_baseline);
-                }
+            if let Some(top_edge) = numbered_top_edge {
+                make_room_for_number(&mut ext, top_edge, number_align);
             }
-            (items, Some(ext))
+            (items, Some(ext), rows)
         };
+        let splits = block
+            && equation_breakable
+            && rows.len() > 1
+            && !planned_external
+            && !self.is_sub_frame
+            && self.page_config.height.is_finite()
+            && !self.block_inline_region.is_some_and(|region| region.unbreakable);
+        let mut rows = if splits { rows } else { Vec::new() };
+        let mut notes = if splits {
+            self.take_row_notes(source_body, notes_start, &lifted_notes)
+        } else {
+            Vec::new()
+        };
+        let mut continuation = false;
 
         self.block_chain_active = saved_chain;
         self.prev_block_below_pending = saved_below;
         self.prev_block_equation_descent = saved_prev_descent;
 
         let mut queued = Some((math_items, extent, fragments));
-        let mut last_offset_x = self.regions.current.cursor_x;
-        let mut last_extent = extent;
         while let Some((queued_items, queued_extent, queued_fragments)) = queued.take() {
-            let (math_items, extent) = match self.choose_inline_part(
+            let mut placed_notes = Vec::new();
+            let (mut math_items, mut extent) = match self.choose_inline_part(
                 queued_items,
                 queued_extent,
                 queued_fragments,
@@ -369,7 +425,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             let mut offset_x = self.regions.current.cursor_x;
 
             if block {
-                let ext = extent.expect("bloco tem extent medido (P813)");
+                let mut ext = extent.expect("bloco tem extent medido (P813)");
                 // **P813** / **P1087** — spacing vertical de bloco 1.2em (BLOCK_SPACING)
                 // acima e abaixo (paridade vanilla BlockElem::above/below default —
                 // lab/typst-original/crates/typst-library/src/layout/container.rs:342).
@@ -392,6 +448,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                     self.prev_block_below_pending = 0.0;
                     self.initial_baseline_pending = false;
                 } else if was_initial_baseline_pending
+                    || continuation
                     || (!self.is_sub_frame
                         && !self.column_mode
                         && self.page_columns.is_none()
@@ -443,6 +500,64 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                             Pt(prev_baseline + prev_descent + gap + ext.ascent);
                     }
                 }
+                if !rows.is_empty() {
+                    let region_top = self
+                        .block_place_region
+                        .as_ref()
+                        .map_or(self.page_config.margin.top, |region| region.y.0)
+                        + self.cursor_y_top_reserve;
+                    let mut fit = self.rows_that_fit(&rows, &notes);
+                    if fit == 0
+                        && self.regions.current.cursor_y.0 - ext.ascent > region_top + 0.5
+                    {
+                        let before = (self.pages.len(), self.current_column);
+                        self.new_page();
+                        if before != (self.pages.len(), self.current_column) {
+                            continuation = true;
+                            queued = Some((math_items, extent, Vec::new()));
+                            continue;
+                        }
+                    }
+                    fit = fit.max(1);
+                    if fit < rows.len() {
+                        let end = rows[fit - 1].end;
+                        let base = rows[fit].baseline;
+                        let mut rest_items = math_items.split_off(end);
+                        for item in &mut rest_items {
+                            super::helpers::offset_frame_item(item, 0.0, -base);
+                        }
+                        let rest_rows: Vec<EquationRow> = rows[fit..]
+                            .iter()
+                            .map(|row| EquationRow {
+                                end: row.end - end,
+                                top: row.top - base,
+                                baseline: row.baseline - base,
+                                bottom: row.bottom - base,
+                            })
+                            .collect();
+                        let mut head = rows_extent(&rows[..fit], ext.width);
+                        let mut rest = rows_extent(&rest_rows, ext.width);
+                        if let Some(top_edge) = numbered_top_edge {
+                            make_room_for_number(&mut head, top_edge, number_align);
+                            make_room_for_number(&mut rest, top_edge, number_align);
+                        }
+                        self.regions.current.cursor_y =
+                            Pt(self.regions.current.cursor_y.0 - ext.ascent
+                                + head.ascent);
+                        ext = head;
+                        extent = Some(head);
+                        queued = Some((rest_items, Some(rest), Vec::new()));
+                        rows = rest_rows;
+                    }
+                    let (placed, waiting): (Vec<RowNote>, Vec<RowNote>) =
+                        notes.into_iter().partition(|note| note.row < fit);
+                    placed_notes = placed;
+                    notes = waiting;
+                    for note in &mut notes {
+                        note.row -= fit;
+                    }
+                }
+
                 // The block baseline already incorporates its raw ascent. Hand
                 // that same extent to whole-line admission before any migration.
                 self.line_assumed_ascent = Some(ext.ascent);
@@ -757,6 +872,16 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 alt,
                 items: vec![equation_frame],
             });
+            for location in placed_notes.iter().filter_map(|note| note.location) {
+                let page = std::num::NonZeroUsize::new(self.pages.len() + 1)
+                    .expect("pages.len() + 1 >= 1");
+                let point = Point { x: offset_x, y: offset_y };
+                self.record_location_position(
+                    location,
+                    crate::entities::position::Position { page, point },
+                    false,
+                );
+            }
 
             // **P896** — se a centragem ficou pendente, o índice inicial dos
             // items desta equação em `current_items` (depois do `flush_line()`
@@ -811,135 +936,267 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                     self.regions.current.cursor_x = total_extent_x;
                 }
             }
-            last_offset_x = offset_x;
-            last_extent = extent;
-            if queued.is_some() {
+            if queued.is_some() && !block {
                 self.flush_continued_line();
             }
-        }
-        let offset_x = last_offset_x;
-        let extent = last_extent;
 
-        // Guardar a baseline da linha antes do flush; usada para posicionar o
-        // número à direita verticalmente alinhado com a equação.
-        let mut equation_baseline_y = self.regions.current.cursor_y;
+            // Guardar a baseline da linha antes do flush; usada para posicionar o
+            // número à direita verticalmente alinhado com a equação.
+            let mut equation_baseline_y = self.regions.current.cursor_y;
 
-        if block {
-            // The block frame owns its deferred centering, including in RTL prose.
-            let saved_alignment = self.explicit_line_alignment.replace(HAlign::Left);
-            self.flush_line();
-            self.explicit_line_alignment = saved_alignment;
-            // Closure may migrate the entire formula. Its settled baseline
-            // owns both the following block margin and marginal numbering.
-            equation_baseline_y = Pt(self.prev_line_baseline);
-            let ext = extent.expect("bloco tem extent medido (P813)");
-            let spacing =
-                Pt(self.style.size.val() * super::vanilla_defaults::BLOCK_SPACING);
-            self.prev_block_equation_descent = ext.descent;
-            self.last_equation_descent = ext.descent;
-            self.prev_block_below_pending = spacing.0;
-            self.block_chain_active = true;
-            self.prev_margin_is_parbreak = false;
-            self.last_block_descent_y = Some(equation_baseline_y.0 + ext.descent);
-            // Closed display math prepares a geometric origin, not a text baseline.
-            // Keep its terminal physical bottom independent of this pending gap.
-            let advance = ext.descent + spacing.0;
-            self.regions.current.cursor_y = Pt(equation_baseline_y.0 + advance);
-            self.last_flush_advance = advance;
-            self.record_flow_placement_end(equation_baseline_y.0 + ext.descent);
-        }
+            if block {
+                // The block frame owns its deferred centering, including in RTL prose.
+                let saved_alignment = self.explicit_line_alignment.replace(HAlign::Left);
+                self.flush_line();
+                self.explicit_line_alignment = saved_alignment;
+                // Closure may migrate the entire formula. Its settled baseline
+                // owns both the following block margin and marginal numbering.
+                equation_baseline_y = Pt(self.prev_line_baseline);
+                let ext = extent.expect("bloco tem extent medido (P813)");
+                let spacing =
+                    Pt(self.style.size.val() * super::vanilla_defaults::BLOCK_SPACING);
+                self.prev_block_equation_descent = ext.descent;
+                self.last_equation_descent = ext.descent;
+                self.prev_block_below_pending = spacing.0;
+                self.block_chain_active = true;
+                self.prev_margin_is_parbreak = false;
+                self.last_block_descent_y = Some(equation_baseline_y.0 + ext.descent);
+                // Closed display math prepares a geometric origin, not a text baseline.
+                // Keep its terminal physical bottom independent of this pending gap.
+                let advance = ext.descent + spacing.0;
+                self.regions.current.cursor_y = Pt(equation_baseline_y.0 + advance);
+                self.last_flush_advance = advance;
+                self.record_flow_placement_end(equation_baseline_y.0 + ext.descent);
+            }
 
-        // Acrescentar número da equação à direita da página (P456).
-        if is_numbered {
-            // P190F (M6 categoria Counters core): fallback legacy
-            // `self.counter.get_flat("equation")` removido. Caminho
-            // Introspector único — gate em `from_tags::Equation`
-            // (P186E) activado por SetEquationNumbering (P199B);
-            // CounterRegistry chave "equation" populated.
-            use crate::entities::introspector::Introspector;
-            let number_content = self
-                .current_location
-                .and_then(|loc| self.introspector.equation_numbering_content(loc))
-                .or_else(|| {
-                    let loc = self.current_location?;
-                    let pattern = self.introspector.equation_numbering_pattern(loc)?;
-                    let key = CounterKey::Selector(Selector::Kind(ElementKind::Equation));
-                    let n = self.introspector.flat_counter_at(&key, loc)?;
-                    let text =
-                        format_counter(&[n], pattern).unwrap_or_else(|| n.to_string());
-                    Some(Content::text(&text))
-                })
-                .unwrap_or(Content::Empty);
-            let formatted = number_content.plain_text();
-            let physical_h = self.physical_side(number_align.h.unwrap_or(HAlign::End));
-            let number_ink =
-                self.metrics.text_ink_bounds(&formatted, math_style.size, &math_style);
-            let number_baseline_y = match number_align.v.unwrap_or(VAlign::Horizon) {
-                VAlign::Top => equation_baseline_y + Pt(extent.unwrap().first_baseline),
-                VAlign::Bottom => equation_baseline_y + Pt(extent.unwrap().last_baseline),
-                VAlign::Horizon if extent.unwrap().line_count <= 1 => equation_baseline_y,
-                VAlign::Horizon => {
-                    let ext = extent.unwrap();
-                    let equation_center = (ext.descent - ext.ascent) / 2.0;
-                    let number_center = (number_ink.1.val() - number_ink.0.val()) / 2.0;
-                    equation_baseline_y + Pt(equation_center - number_center)
-                }
-            };
-
-            // **P895/P896** — mesma condição da centragem acima: sem uma
-            // largura de página resolvida (`width: auto`), não há uma
-            // margem direita bem definida contra a qual alinhar o número
-            // agora. P895 suprimia o número neste caso (evitava o
-            // `infinito`, achado de `typst-passo-894-relatorio.md`); P896
-            // regista os dados para posicionar o número depois, em
-            // `finish()`/`new_page()`, quando a largura final da página é
-            // conhecida (`pending_equation_numbering`, `layout/mod.rs`).
-            let number_text: ecow::EcoString = formatted.into();
-            // **P944** (emenda da revisão cética) — o número é composto com a
-            // chain que inclui o show_set da equação (vanilla:
-            // `layout_frame(engine, &counter, …, styles)`,
-            // `lab/typst-original/crates/typst-layout/src/math/mod.rs:217`) —
-            // usa `math_style` (New Computer Modern Math, 450), não o estilo
-            // do documento; a medição da largura usa o mesmo estilo.
-            let number_width =
-                self.metrics.advance(&number_text, math_style.size, &math_style);
-            if self.regions.current.width.is_finite() {
-                let number_x = match physical_h {
-                    HAlign::Left => Pt(self.page_config.margin.left),
-                    HAlign::Right => {
-                        Pt(self.regions.current.width - self.page_config.margin.right)
-                            - number_width
+            // Acrescentar número da equação à direita da página (P456).
+            if is_numbered {
+                // P190F (M6 categoria Counters core): fallback legacy
+                // `self.counter.get_flat("equation")` removido. Caminho
+                // Introspector único — gate em `from_tags::Equation`
+                // (P186E) activado por SetEquationNumbering (P199B);
+                // CounterRegistry chave "equation" populated.
+                use crate::entities::introspector::Introspector;
+                let number_content = self
+                    .current_location
+                    .and_then(|loc| self.introspector.equation_numbering_content(loc))
+                    .or_else(|| {
+                        let loc = self.current_location?;
+                        let pattern =
+                            self.introspector.equation_numbering_pattern(loc)?;
+                        let key =
+                            CounterKey::Selector(Selector::Kind(ElementKind::Equation));
+                        let n = self.introspector.flat_counter_at(&key, loc)?;
+                        let text = format_counter(&[n], pattern)
+                            .unwrap_or_else(|| n.to_string());
+                        Some(Content::text(&text))
+                    })
+                    .unwrap_or(Content::Empty);
+                let formatted = number_content.plain_text();
+                let physical_h =
+                    self.physical_side(number_align.h.unwrap_or(HAlign::End));
+                let number_ink = self.metrics.text_ink_bounds(
+                    &formatted,
+                    math_style.size,
+                    &math_style,
+                );
+                let number_baseline_y = match number_align.v.unwrap_or(VAlign::Horizon) {
+                    VAlign::Top => {
+                        equation_baseline_y + Pt(extent.unwrap().first_baseline)
                     }
-                    HAlign::Center | HAlign::Start | HAlign::End => {
-                        unreachable!("cast de number-align resolve para margem física")
+                    VAlign::Bottom => {
+                        equation_baseline_y + Pt(extent.unwrap().last_baseline)
+                    }
+                    VAlign::Horizon if extent.unwrap().line_count <= 1 => {
+                        equation_baseline_y
+                    }
+                    VAlign::Horizon => {
+                        let ext = extent.unwrap();
+                        let equation_center = (ext.descent - ext.ascent) / 2.0;
+                        let number_center =
+                            (number_ink.1.val() - number_ink.0.val()) / 2.0;
+                        equation_baseline_y + Pt(equation_center - number_center)
                     }
                 };
 
-                self.regions.current.current_items.push(FrameItem::Text {
-                    pos: Point { x: number_x, y: number_baseline_y },
-                    text: number_text,
-                    style: math_style.clone(),
-                    bidi: None,
-                });
-            } else {
-                // **P987** — registar também a largura da equação e o offset
-                // x aplicado (fallback, o mesmo valor do pending de
-                // centragem acima): o fixup posiciona o número a
-                // `content_end + gutter` da SUA equação e a largura da
-                // página auto reserva a calha (vanilla
-                // `typst-layout/src/math/mod.rs:209-330`).
-                let eq_width = extent.expect("numerada é bloco (P813)").width;
-                self.pending_equation_numbering.push((
-                    number_baseline_y.val(),
-                    number_text,
-                    math_style.clone(),
-                    number_width.val(),
-                    eq_width,
-                    offset_x.val(),
-                    physical_h,
-                ));
+                // **P895/P896** — mesma condição da centragem acima: sem uma
+                // largura de página resolvida (`width: auto`), não há uma
+                // margem direita bem definida contra a qual alinhar o número
+                // agora. P895 suprimia o número neste caso (evitava o
+                // `infinito`, achado de `typst-passo-894-relatorio.md`); P896
+                // regista os dados para posicionar o número depois, em
+                // `finish()`/`new_page()`, quando a largura final da página é
+                // conhecida (`pending_equation_numbering`, `layout/mod.rs`).
+                let number_text: ecow::EcoString = formatted.into();
+                // **P944** (emenda da revisão cética) — o número é composto com a
+                // chain que inclui o show_set da equação (vanilla:
+                // `layout_frame(engine, &counter, …, styles)`,
+                // `lab/typst-original/crates/typst-layout/src/math/mod.rs:217`) —
+                // usa `math_style` (New Computer Modern Math, 450), não o estilo
+                // do documento; a medição da largura usa o mesmo estilo.
+                let number_width =
+                    self.metrics.advance(&number_text, math_style.size, &math_style);
+                if self.regions.current.width.is_finite() {
+                    let number_x = match physical_h {
+                        HAlign::Left => Pt(self.page_config.margin.left),
+                        HAlign::Right => {
+                            Pt(self.regions.current.width - self.page_config.margin.right)
+                                - number_width
+                        }
+                        HAlign::Center | HAlign::Start | HAlign::End => {
+                            unreachable!(
+                                "cast de number-align resolve para margem física"
+                            )
+                        }
+                    };
+
+                    self.regions.current.current_items.push(FrameItem::Text {
+                        pos: Point { x: number_x, y: number_baseline_y },
+                        text: number_text,
+                        style: math_style.clone(),
+                        bidi: None,
+                    });
+                } else {
+                    // **P987** — registar também a largura da equação e o offset
+                    // x aplicado (fallback, o mesmo valor do pending de
+                    // centragem acima): o fixup posiciona o número a
+                    // `content_end + gutter` da SUA equação e a largura da
+                    // página auto reserva a calha (vanilla
+                    // `typst-layout/src/math/mod.rs:209-330`).
+                    let eq_width = extent.expect("numerada é bloco (P813)").width;
+                    self.pending_equation_numbering.push((
+                        number_baseline_y.val(),
+                        number_text,
+                        math_style.clone(),
+                        number_width.val(),
+                        eq_width,
+                        offset_x.val(),
+                        physical_h,
+                    ));
+                }
+            }
+            if block {
+                let descent = extent.map_or(0.0, |ext| ext.descent);
+                self.queue_row_notes(placed_notes, equation_baseline_y, descent);
+                if queued.is_some() {
+                    self.new_page();
+                    continuation = true;
+                }
             }
         }
+    }
+
+    fn footnotes_per_row(body: &Content) -> Vec<usize> {
+        let nodes: &[Content] = match body.source_body() {
+            Content::MathSequence(nodes) => nodes,
+            _other => std::slice::from_ref(body),
+        };
+        let mut counts = vec![0];
+        for node in nodes {
+            if matches!(node.source_body(), Content::Linebreak(_)) {
+                counts.push(0);
+                continue;
+            }
+            let mut found = 0;
+            let _ = node.map_content_pre(&mut |part| {
+                let footnote = match part {
+                    Content::Located(located) => located.body.source_body(),
+                    other => other.source_body(),
+                };
+                Ok(matches!(footnote, Content::Footnote(_)).then(|| {
+                    found += 1;
+                    part.clone()
+                }))
+            });
+            if let Some(count) = counts.last_mut() {
+                *count += found;
+            }
+        }
+        counts
+    }
+
+    fn take_row_notes(
+        &mut self,
+        body: &Content,
+        start: usize,
+        lifted: &[(bool, Option<crate::entities::location::Location>)],
+    ) -> Vec<RowNote> {
+        if self.pending_footnote_bodies.len() <= start {
+            return Vec::new();
+        }
+        self.pending_footnote_plans
+            .resize(self.pending_footnote_bodies.len(), None);
+        self.pending_footnote_frames
+            .resize(self.pending_footnote_bodies.len(), None);
+        let mut bodies = self.pending_footnote_bodies.split_off(start).into_iter();
+        let mut plans = self.pending_footnote_plans.split_off(start).into_iter();
+        let mut frames = self.pending_footnote_frames.split_off(start).into_iter();
+        let rows = Self::footnotes_per_row(body)
+            .into_iter()
+            .enumerate()
+            .flat_map(|(row, count)| std::iter::repeat_n(row, count));
+        let mut notes = Vec::new();
+        for (row, (queued, location)) in rows.zip(lifted) {
+            if !queued {
+                continue;
+            }
+            if let Some(body) = bodies.next() {
+                notes.push(RowNote {
+                    row,
+                    location: *location,
+                    body,
+                    plan: plans.next().flatten(),
+                    frame: frames.next().flatten(),
+                });
+            }
+        }
+        self.refresh_footnote_reservation();
+        notes
+    }
+
+    fn rows_that_fit(&self, rows: &[EquationRow], notes: &[RowNote]) -> usize {
+        let bottom = self.regions.current.height - self.page_config.margin.bottom;
+        (1..=rows.len())
+            .take_while(|&count| {
+                let room =
+                    bottom - self.regions.current.cursor_y.0 - rows[count - 1].bottom
+                        + 1e-6;
+                let mut frames = self.pending_footnote_frames.iter().flatten().chain(
+                    notes
+                        .iter()
+                        .filter(|note| note.row < count)
+                        .filter_map(|note| note.frame.as_ref()),
+                );
+                match frames.next() {
+                    Some(first) => {
+                        first.entry.clearance
+                            + first.entry.separator_height.unwrap_or(0.0)
+                            + first.entry.gap
+                            + first.height
+                            <= room
+                    }
+                    None => self.footnote_reserved_height <= room,
+                }
+            })
+            .count()
+    }
+
+    fn queue_row_notes(&mut self, notes: Vec<RowNote>, baseline: Pt, descent: f64) {
+        if notes.is_empty() {
+            return;
+        }
+        for note in notes {
+            let index = self.pending_footnote_bodies.len();
+            self.pending_footnote_plans.resize(index, None);
+            self.pending_footnote_frames.resize(index, None);
+            self.pending_footnote_bodies.push(note.body);
+            self.pending_footnote_plans.push(note.plan);
+            self.pending_footnote_frames.push(note.frame);
+        }
+        let following = self.regions.current.cursor_y;
+        self.regions.current.cursor_y = Pt(baseline.0 + descent);
+        self.refresh_footnote_reservation();
+        self.regions.current.cursor_y = following;
     }
 
     fn physical_side(&self, side: HAlign) -> HAlign {
@@ -1142,6 +1399,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             Some((_, true)) => {}
         }
         EquationFont {
+            breakable: declared.custom("block.breakable") == Some(&Value::Bool(true)),
             font: FontList::new(if available.is_empty() {
                 available_fallback
             } else {
