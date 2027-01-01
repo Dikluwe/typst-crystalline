@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: ac17ad56
+Hash do Código: 151ba489
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -1089,3 +1089,7 @@ no pipeline phase change (ADR-0107, ADR-0127 continuous flow).
 
 The Layouter carries the pending request for a footnote marker between the
 equation and footnote layouts.
+
+## Row trial state (2026-12-31)
+
+The layouter records whether it is laying out a grid row on trial; only footnote anchors depend on it.

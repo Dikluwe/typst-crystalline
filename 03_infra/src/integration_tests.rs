@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/integration_tests.md
-//! @prompt-hash a3ebb491
+//! @prompt-hash 9df42d0d
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -7416,10 +7416,12 @@ mod lost_formula_content_tests {
     fn product_text(src: &str) -> String {
         use std::io::Write;
         use std::process::{Command, Stdio};
+        let mut hasher = std::hash::DefaultHasher::new();
+        std::hash::Hasher::write(&mut hasher, src.as_bytes());
         let dir = std::env::temp_dir().join(format!(
             "planned-footnote-{}-{}",
             std::process::id(),
-            src.len()
+            std::hash::Hasher::finish(&hasher)
         ));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("main.typ"), src).unwrap();
@@ -7523,5 +7525,39 @@ mod lost_formula_content_tests {
             "{SMALL}{BREAKABLE}$ a #footnote[na] \\ b \\ c \\ d \\ e \\ f \\ g #footnote[ng] \\ h $\n"
         ));
         assert_eq!(pages, ["𝑎1𝑏𝑐𝑑1na", "𝑒𝑓𝑔22ng", "ℎ"]);
+    }
+
+    #[test]
+    fn a_tall_cell_with_a_footnote_continues_and_keeps_the_note() {
+        let text = product_text(
+            "#set page(width: 200pt, height: 140pt, margin: 8pt)\n#table(columns: (1fr, 1fr), [#lorem(40) zzend#footnote[alpha]], [bb])",
+        );
+        assert!(text.contains("zzend") && text.contains("1alpha"), "{text}");
+    }
+
+    #[test]
+    fn a_tall_cell_continues_on_numbered_pages_and_around_formulas() {
+        let numbered = product_text(
+            "#set page(width: 200pt, height: 140pt, margin: 8pt, numbering: \"1\")\n#table(columns: (1fr, 1fr), [#lorem(58) zzend], [bb])",
+        );
+        assert!(numbered.contains("zzend"), "{numbered}");
+        let formula = product_text(
+            "#set page(width: 200pt, height: 140pt, margin: 8pt)\n#table(columns: (1fr, 1fr), [#lorem(30) $x + y$ #lorem(28) zzend], [bb])",
+        );
+        assert!(formula.contains("zzend"), "{formula}");
+    }
+
+    #[test]
+    fn a_piece_too_tall_for_what_is_left_goes_to_the_next_page() {
+        let equation = product_text(
+            "#set page(width: 150pt, height: 90pt, margin: 8pt)\n#table(columns: 2, [#lorem(5) $ a \\ b \\ c \\ d \\ e \\ f \\ g \\ h $ zzend], [kk])",
+        );
+        assert!(equation.contains('𝑓') && equation.contains("zzend"), "{equation}");
+        let tall_box = product_text(
+            "#set page(width: 150pt, height: 90pt, margin: 8pt)\n#table(columns: 2, [#lorem(5) #box(height: 100pt)[BB] zzend#footnote[alpha]], [kk])",
+        );
+        for word in ["amet.", "BB", "zzend", "1alpha"] {
+            assert!(tall_box.contains(word), "{tall_box}");
+        }
     }
 }

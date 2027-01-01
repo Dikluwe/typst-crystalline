@@ -1,5 +1,5 @@
 # L0 — footnote
-Hash do Código: 842d69fa
+Hash do Código: be064d6a
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/layout/footnote.rs`
@@ -375,3 +375,7 @@ no pipeline phase change (ADR-0107, ADR-0127 continuous flow).
 When the Layouter asks for the marker, the footnote queues its note as usual
 and hands the marker back without emitting it. The request is consumed by the
 first footnote, so footnotes inside that note are emitted normally.
+
+## Anchor during a row trial (2026-12-31)
+
+While a grid row is laid out on trial, each footnote adds an anchor to the current line with the position of its queued note (see `grid/cell_emission.md`). Nothing changes outside the trial.

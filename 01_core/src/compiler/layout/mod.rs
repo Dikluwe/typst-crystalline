@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash 5d86b9ef
+//! @prompt-hash 438bdb57
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -386,6 +386,7 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     /// o cursor_y já foi compensado pelo ascender pelo sub-frame (caso
     /// em que não deve voltar a subtrair ascender ao posicionar formas).
     pub(super) is_sub_frame: bool,
+    pub(super) row_trial: bool,
     pub(super) container_depth: usize,
     pub(super) relative_region_size: Option<(f64, f64)>,
     /// Vertical origin expected when recomposing this sub-frame into its parent.
@@ -1112,6 +1113,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             figure_progress: std::collections::HashMap::new(),
             is_height_unconstrained: false,
             is_sub_frame: false,
+            row_trial: false,
             container_depth: 0,
             relative_region_size: None,
             sub_frame_origin_y: 0.0,

@@ -1,12 +1,24 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_emission.md
-//! @prompt-hash 5faea907
+//! @prompt-hash d90fd3a0
 //! @layer L1
 //! @updated 2026-10-24
 //!
 //! Emissão de células de grid, paginação e segmentos de borda por linha.
 
 use super::*;
+use crate::compiler::layout::footnote_fragments::HeldNote;
+
+type RowCut = (row_pagination::RowFragments, Vec<Option<HeldNote>>);
+
+fn holds_footnote(cell: &Content) -> bool {
+    let mut found = false;
+    cell.visit_content_static(&mut |content| {
+        found |= matches!(content, Content::Footnote(_));
+        !found
+    });
+    found
+}
 
 fn unbreakable_cell(cell: &Content) -> bool {
     match cell {
@@ -73,6 +85,7 @@ struct TrialRow<'b> {
     stroke: Option<&'b Stroke>,
     fill: Option<&'b Color>,
     mirror: Option<f64>,
+    routes: Option<&'b [Option<super::super::page_running_requests::Cursor>]>,
 }
 
 fn spanned_block(cells: &[PlacedCell], row: usize) -> Option<usize> {
@@ -131,7 +144,6 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         row_tracks: &[TrackSizing],
         placed_cells: &[PlacedCell],
         cells: &[usize],
-        planned: bool,
     ) -> bool {
         matches!(TrackSizing::at(row_tracks, row), None | Some(TrackSizing::Auto))
             && self.page_config.height.is_finite()
@@ -143,14 +155,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                 .any(|p| p.rowspan > 1 && p.row <= row && row < p.row + p.rowspan)
             && !cells.iter().any(|&i| unbreakable_cell(&placed_cells[i].body))
             && !cells.iter().any(|&i| stays_in_one_region(&placed_cells[i].body))
-            && !planned
             && self.decoration_lines_collector.is_none()
     }
 
-    fn trial_row_fragments(
-        &mut self,
-        input: TrialRow<'_>,
-    ) -> Option<row_pagination::RowFragments> {
+    fn trial_row_fragments(&mut self, input: TrialRow<'_>) -> Option<RowCut> {
         let TrialRow {
             measured_cells,
             placed_cells,
@@ -166,11 +174,13 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             stroke,
             fill,
             mirror,
+            routes,
         } = input;
         let origin = self.regions.current.cursor_y.0;
         let notes = self.pending_footnote_bodies.len();
         let height = self.regions.current.height;
         self.regions.current.height = f64::MAX;
+        let trial_before = std::mem::replace(&mut self.row_trial, true);
         let mut produced = Vec::new();
         for &index in cells {
             let placed = &placed_cells[index];
@@ -180,33 +190,73 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     crate::compiler::stdlib::table_alignment_at(alignment, placed.col);
             }
             let first = self.regions.current.current_items.len();
-            self.emit_grid_cell_body(
-                measured_cells,
-                placed,
-                origin,
-                local_start_y,
-                col_starts,
-                resolved_widths,
-                row_heights,
-                row_tracks,
-                inset,
-                stroke,
-                fill,
-                mirror,
-            );
+            if let Some(cursor) =
+                routes.and_then(|routes| routes.get(index)).and_then(Option::as_ref)
+            {
+                self.emit_grid_cell_body_planned(cell_body::CellBodyInput {
+                    measured_cells: &mut *measured_cells,
+                    placed,
+                    row_start_y: origin,
+                    local_start_y,
+                    col_starts,
+                    resolved_widths,
+                    row_heights,
+                    row_tracks,
+                    inset,
+                    stroke,
+                    fill,
+                    cursor: Some(cursor.clone()),
+                    mirror,
+                });
+            } else {
+                self.emit_grid_cell_body(
+                    measured_cells,
+                    placed,
+                    origin,
+                    local_start_y,
+                    col_starts,
+                    resolved_widths,
+                    row_heights,
+                    row_tracks,
+                    inset,
+                    stroke,
+                    fill,
+                    mirror,
+                );
+            }
             self.cell_align = saved_alignment;
             produced.push(self.regions.current.current_items.split_off(first));
         }
         self.regions.current.height = height;
-        // A note must stay on the page of its marker, so its row stays whole.
-        row_pagination::RowFragments::new(
+        self.row_trial = trial_before;
+        let held = self.hold_footnotes(notes);
+        let overhead = if self.pending_footnote_bodies.is_empty() {
+            held.iter().filter_map(|note| note.frame.as_ref()).next().map_or(
+                0.0,
+                |frame| {
+                    frame.entry.clearance + frame.entry.separator_height.unwrap_or(0.0)
+                },
+            )
+        } else {
+            0.0
+        };
+        let heights = held
+            .iter()
+            .map(|note| {
+                note.frame
+                    .as_ref()
+                    .map_or(0.0, |frame| frame.height + frame.entry.gap)
+            })
+            .collect();
+        let fragments = row_pagination::RowFragments::new(
             &self.metrics,
             &produced,
             origin,
             row_h,
             crate::compiler::text_costs::prevention(&self.chain),
-        )
-        .filter(|_| self.pending_footnote_bodies.len() == notes)
+            row_pagination::NoteSpace { first: notes, heights, overhead },
+        )?;
+        Some((fragments, held.into_iter().map(Some).collect()))
     }
 
     pub(super) fn emit_grid_cells_planned(
@@ -359,7 +409,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         let mut region_page = self.pages.len();
         // Whether the region holds header rows and, separately, a body row.
         let (mut headers_in_region, mut body_in_region) = (false, false);
-        let mut cut: Option<row_pagination::RowFragments> = None;
+        let mut cut: Option<RowCut> = None;
         let mut anchored = vec![None; num_rows_produced_final];
         let body_end = footer_group.map_or(num_rows_produced_final, |(start, _)| start);
         let mut covered = 0;
@@ -394,13 +444,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     .iter()
                     .filter(|(start, _)| *start == end)
                     .fold(row_heights[end], |need, (_, span)| need.max(*span));
-                if self.row_may_be_cut(
-                    end,
-                    row_tracks,
-                    placed_cells,
-                    &cells_per_row[end],
-                    routes.is_some(),
-                ) {
+                if self.row_may_be_cut(end, row_tracks, placed_cells, &cells_per_row[end])
+                {
                     let trial = self.capture_flow_suffix_checkpoint();
                     let fragments = self.trial_row_fragments(TrialRow {
                         measured_cells: &mut *measured_cells,
@@ -417,8 +462,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         stroke,
                         fill,
                         mirror,
+                        routes,
                     });
-                    if let Some(fragments) = fragments {
+                    if let Some((fragments, _)) = fragments {
                         first = fragments.minimum();
                     }
                     self.restore_measurement_checkpoint(trial);
@@ -455,8 +501,11 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             });
             let too_tall = self.regions.current.cursor_y.0 + row_h + footer_height
                 > self.page_bottom_limit() + 1e-6;
+            let noted = cells_per_row[row_idx]
+                .iter()
+                .any(|&i| holds_footnote(&placed_cells[i].body));
             if cut.is_none()
-                && too_tall
+                && (too_tall || noted)
                 && !header_row
                 && !footer_row
                 && self.row_may_be_cut(
@@ -464,7 +513,6 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     row_tracks,
                     placed_cells,
                     &cells_per_row[row_idx],
-                    routes.is_some(),
                 )
             {
                 // The cells are laid out on trial: a row that stays whole leaves no trace.
@@ -484,6 +532,13 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     stroke,
                     fill,
                     mirror,
+                    routes,
+                });
+                let left = self.page_bottom_limit()
+                    - self.regions.current.cursor_y.0
+                    - footer_height;
+                cut = cut.filter(|(fragments, _)| {
+                    row_h + fragments.note_space() > left + 1e-6
                 });
                 if cut.is_none() {
                     self.restore_measurement_checkpoint(trial);
@@ -498,7 +553,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         .all(|&i| overflows_in_place(&placed_cells[i].body)));
             let only_headers = stays && headers_in_region && !body_in_region;
             // What must fit here: the next fragment, or the whole row.
-            if let Some(fragments) = &cut {
+            if let Some((fragments, _)) = &cut {
                 row_h = fragments.minimum();
             } else if only_headers && auto_row && too_tall {
                 row_h = (self.page_bottom_limit()
@@ -790,8 +845,15 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                                 .sum::<f64>()
                     })
                     .filter(|height| *height <= capacity);
+                let need = block.map_or(spanned_need, |height| spanned_need.max(height));
+                let moves = self.regions.current.cursor_y.0
+                    > self.page_config.margin.top + 1e-6
+                    && (cut.is_some()
+                        || cells_per_row[row_idx]
+                            .iter()
+                            .any(|&i| unbreakable_cell(&placed_cells[i].body)));
                 self.paginate_grid_row(
-                    block.map_or(spanned_need, |height| spanned_need.max(height)),
+                    if moves { need.min(capacity) } else { need },
                     &mut open_vsegments,
                 );
             }
@@ -813,10 +875,15 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             {
                 row_h = left.max(0.0);
             }
-            if let Some(fragments) = &mut cut {
+            if let Some((fragments, held)) = &mut cut {
                 let available = self.page_bottom_limit() - row_start_y - footer_height;
-                let (items, height, done) = fragments.take(row_start_y, available);
+                let (items, height, notes, done) = fragments.take(row_start_y, available);
                 self.regions.current.current_items.extend(items);
+                for note in notes {
+                    if let Some(note) = held[note].take() {
+                        self.release_footnote(note);
+                    }
+                }
                 (row_h, complete) = (height, done);
             }
             let whole: &[usize] =

@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_emission
-Hash do Código: 422f5463
+Hash do Código: f9f2ee31
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -491,3 +491,21 @@ Prepared on 2026-12-28 as the next grid package requested through the coordinati
 ## Which rows of a rowspan move together (2026-12-29)
 
 Rows covered by a rowspan move together only when none of them is automatic, or when a cell spanning from that row is `breakable: false`, which is the vanilla rule (`typst-layout/src/grid/rowspans.rs:237-300`). Automatic rows of a span may separate again; this replaces the statement of 2026-12-28.
+
+## Rows holding footnotes, numbered pages and unbreakable cells (2026-12-31)
+
+**Measurement.** 2026-12-31, pinned vanilla (binary SHA-256 `e36333ee02be…`) and the release product of `4df579828c`: 22 tables with footnotes at 8 vertical offsets on a 200pt × 140pt page. Of 176 cases 18 are exact and 3429 words present in vanilla are missing from the pages. A row with a footnote was kept whole, so the excess left the page; so was any row of a document with page numbering (planned cells were not laid out on trial) and of a cell with a formula; a tall `breakable: false` cell started in the middle of a page.
+
+**Decided behavior.** A row holding a footnote is tried when it is too tall or when the row and its notes do not fit what is left. The notes of the trial are held, and each is queued again with the fragment that holds its line, so it is set on that page. Planned cells are tried through the planned path. A row with an unbreakable cell that does not fit the rest of the page starts on the next one, even when it is taller than a page. So does a row that is to be cut but whose first piece does not fit what is left: an equation or a box is never dropped for lack of room; taller than a page, it is placed at the top of one and overflows.
+
+**Rules touched.**
+
+| Rule | Vanilla | Edges | (1) What it is | (2a) Vanilla lets the user control | (2b) The product honors |
+|---|---|---|---|---|---|
+| A footnote goes with the region of its marker and takes its space there | `typst-layout/src/flow/compose.rs` footnote handling | marker at start, middle and end, several notes, two cells, long note, formula, list, block, header, footer, nested grid, numbered pages, counter | rule | through `footnote.entry` | yes |
+| A cell breaks across regions, footnotes or not | `typst-layout/src/grid/layouter.rs` auto rows | numbered pages, formulas | rule | yes, `breakable` | yes |
+| An unbreakable cell row moves to the next region | `typst-layout/src/grid/rowspans.rs:237-300` | taller than a page, with and without notes | rule | yes, `breakable: false` | yes |
+
+**Limits.** When a note does not fit, vanilla may keep its line and move only the note; the product may move a line or a note differently. A cell with an image, a link or a shape among its lines is still kept whole. Rowspan rows are not split.
+
+Prepared on 2026-12-31 as the next grid package requested through the coordinating session: vanilla-parity correction without a protected contract or pipeline phase change.

@@ -1,5 +1,5 @@
 # L0 — html frame
-Hash do Código: 4905d956
+Hash do Código: b77e4a85
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/link-frame-scopes.toml sha256:91cb1c097fc694c138acf2d044a3fc46dc7c41ec608ac557f086e1dc41ec0f57
@@ -100,3 +100,7 @@ In a planned pass, descend by HtmlFrameBody. Preserve one actual source occurren
 Test literals carry layout presence bits.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Footnote anchors (2026-12-31)
+
+A context marker with a reserved identifier range records, during a row trial, the line of a footnote marker (see `grid/row_pagination.md`). Like other context markers it paints nothing.

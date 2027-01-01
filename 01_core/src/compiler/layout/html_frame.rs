@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/html_frame.md
-//! @prompt-hash 20112f9d
+//! @prompt-hash 48c108e0
 //! @layer L1
 
 use crate::entities::elements::pdf_artifact::ArtifactKind;
@@ -20,6 +20,7 @@ use comemo::Track;
 use super::{FontMetrics, Layouter};
 
 const CONTEXT_MARKER_PREFIX: &str = "\0p1493-context:";
+const NOTE_ANCHOR: u64 = 1 << 62;
 
 #[derive(Debug)]
 pub struct HtmlFrameLayout {
@@ -59,6 +60,16 @@ fn context_marker_id(item: &FrameItem) -> Option<u64> {
         return None;
     }
     alt.strip_prefix(CONTEXT_MARKER_PREFIX)?.parse().ok()
+}
+
+pub(super) fn note_anchor_marker(index: usize, point: Point) -> FrameItem {
+    context_marker(NOTE_ANCHOR + index as u64, point)
+}
+
+pub(super) fn note_anchor(item: &FrameItem) -> Option<usize> {
+    context_marker_id(item)
+        .and_then(|id| id.checked_sub(NOTE_ANCHOR))
+        .map(|index| index as usize)
 }
 
 pub(super) fn is_context_marker(item: &FrameItem) -> bool {

@@ -1,5 +1,5 @@
 # L0 — Infrastructure end-to-end test harness
-Hash do Código: 8cd3866d
+Hash do Código: cca385a1
 
 
 
@@ -414,3 +414,9 @@ radical and that a symbol rule wins inside an element rule
 (`realize/recipes.md`).
 
 Prepared on 2026-12-26; reviewed and approved by the user on 2026-12-28 (“Sim, aprovo”).
+
+Hash do Código: 33d5ade0
+
+## Tall table cells (2026-12-31)
+
+Product-level tests check that a tall cell continues on the next page with a footnote, on numbered pages and around a formula, and that an equation or a box too tall for the rest of a page is still painted.

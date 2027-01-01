@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/row_pagination.md
-//! @prompt-hash 1f666db1
+//! @prompt-hash 429b2f3d
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -12,8 +12,23 @@ use crate::entities::layout_types::{
     FrameItem, Pt, SemanticKind, TextStyle, TransformMatrix,
 };
 
+pub(super) struct NoteSpace {
+    pub(super) first: usize,
+    pub(super) heights: Vec<f64>,
+    pub(super) overhead: f64,
+}
+
+impl NoteSpace {
+    fn cost(&self, notes: &[usize]) -> f64 {
+        if notes.is_empty() {
+            return 0.0;
+        }
+        self.overhead + notes.iter().map(|&note| self.heights[note]).sum::<f64>()
+    }
+}
+
 /// The lines of one cell, laid out once and handed out region by region.
-pub(super) struct CellLines {
+struct CellLines {
     fill: Option<FrameItem>,
     items: Vec<FrameItem>,
     lines: Vec<Line>,
@@ -21,12 +36,14 @@ pub(super) struct CellLines {
     orphan: bool,
     top_pad: f64,
     taken: usize,
+    anchors: Vec<(Option<f64>, usize)>,
 }
 
 /// A row being cut across pages.
 pub(super) struct RowFragments {
     cells: Vec<CellLines>,
     bottom_pad: f64,
+    notes: NoteSpace,
 }
 
 struct Line {
@@ -53,6 +70,9 @@ fn placement(item: &FrameItem) -> Option<Placement<'_>> {
             _ => {
                 let mut found: Option<Placement<'_>> = None;
                 for child in items {
+                    if html_frame::is_context_marker(child) {
+                        continue;
+                    }
                     let next = placement(child)?;
                     match found {
                         Some((y, Some(_))) if next.1.is_some() => {
@@ -96,7 +116,63 @@ fn flatten(item: &FrameItem, out: &mut Vec<(FrameItem, bool)>) {
     }
 }
 
+fn formula_extent(item: &FrameItem) -> Option<(f64, f64)> {
+    let FrameItem::Semantic { kind: SemanticKind::Formula, items, .. } = item else {
+        return None;
+    };
+    let mut extent: Option<(f64, f64)> = None;
+    for child in items {
+        let next = match child {
+            FrameItem::Group { pos, inner_height, .. } => {
+                (pos.y.0, pos.y.0 + inner_height)
+            }
+            _ => continue,
+        };
+        extent = Some(extent.map_or(next, |(top, bottom): (f64, f64)| {
+            (top.min(next.0), bottom.max(next.1))
+        }));
+    }
+    extent
+}
+
+fn note_anchors(item: &FrameItem, out: &mut Vec<usize>) {
+    if let Some(note) = html_frame::note_anchor(item) {
+        out.push(note);
+        return;
+    }
+    match item {
+        FrameItem::Semantic { items, .. }
+        | FrameItem::TextReplacement { items, .. }
+        | FrameItem::Group { items, .. } => {
+            for child in items {
+                note_anchors(child, out);
+            }
+        }
+        FrameItem::Text { .. }
+        | FrameItem::TextShaped { .. }
+        | FrameItem::TextSeparator { .. }
+        | FrameItem::Link { .. }
+        | FrameItem::Glyph { .. }
+        | FrameItem::Line { .. }
+        | FrameItem::Shape { .. }
+        | FrameItem::Image { .. } => {}
+    }
+}
+
 impl CellLines {
+    fn notes_in(&self, count: usize) -> impl Iterator<Item = usize> + '_ {
+        let from = self.taken;
+        self.anchors.iter().filter_map(move |&(baseline, note)| {
+            let line = baseline.map_or(0, |y| {
+                self.lines
+                    .iter()
+                    .position(|line| line.top - 1e-6 <= y && y <= line.baseline + 1e-6)
+                    .unwrap_or(0)
+            });
+            (from..from + count).contains(&line).then_some(note)
+        })
+    }
+
     fn may_cut(&self, at: usize) -> bool {
         let Some(paragraph) = self.lines.get(at).map(|line| line.paragraph) else {
             return true;
@@ -130,6 +206,7 @@ impl RowFragments {
         origin: f64,
         row_h: f64,
         (widow, orphan): (bool, bool),
+        notes: NoteSpace,
     ) -> Option<Self> {
         let mut out = Vec::with_capacity(cells.len());
         let mut lowest = 0.0_f64;
@@ -138,6 +215,9 @@ impl RowFragments {
             let mut items = Vec::new();
             let mut lines: Vec<Line> = Vec::new();
             let mut paragraph = 0;
+            let mut anchors = Vec::new();
+            let mut boxes = Vec::new();
+            let mut last_baseline = None;
             let mut flat = Vec::new();
             for item in produced {
                 flatten(item, &mut flat);
@@ -151,7 +231,16 @@ impl RowFragments {
                     fill = Some(item.clone());
                     continue;
                 }
-                if !html_frame::is_context_marker(item) {
+                let mut found = Vec::new();
+                note_anchors(item, &mut found);
+                if html_frame::note_anchor(item).is_some() {
+                    anchors.extend(found.iter().map(|&note| (last_baseline, note)));
+                    continue;
+                }
+                if let Some((top, bottom)) = formula_extent(item) {
+                    boxes.push((top, bottom));
+                    lowest = lowest.max(bottom - origin);
+                } else if !html_frame::is_context_marker(item) {
                     let (y, style) = placement(item)?;
                     if let Some((style, empty)) = style {
                         let top = y - metrics.text_edges(style.size, style).0 .0;
@@ -165,6 +254,7 @@ impl RowFragments {
                             }
                         }
                         lowest = lowest.max(y - origin);
+                        last_baseline = Some(y);
                     }
                 }
                 if matches!(
@@ -176,7 +266,23 @@ impl RowFragments {
                 if *closes_block {
                     paragraph += 1;
                 }
+                anchors.extend(found.iter().map(|&note| (last_baseline, note)));
                 items.push(item.clone());
+            }
+            for (top, bottom) in boxes {
+                let middle = (top + bottom) / 2.0;
+                match lines.iter_mut().find(|l| l.top <= middle && middle <= l.baseline) {
+                    Some(line) => {
+                        line.top = line.top.min(top);
+                        line.empty = false;
+                    }
+                    None => lines.push(Line {
+                        baseline: bottom,
+                        top,
+                        paragraph,
+                        empty: false,
+                    }),
+                }
             }
             lines.sort_by(|a, b| a.baseline.total_cmp(&b.baseline));
             let top_pad = lines.first().map_or(0.0, |line| line.top - origin);
@@ -188,17 +294,33 @@ impl RowFragments {
                 orphan,
                 top_pad,
                 taken: 0,
+                anchors: anchors
+                    .into_iter()
+                    .filter_map(|(baseline, note): (Option<f64>, usize)| {
+                        let note = note.checked_sub(notes.first)?;
+                        (note < notes.heights.len()).then_some((baseline, note))
+                    })
+                    .collect(),
             });
         }
         let bottom_pad = (row_h - lowest).max(0.0);
-        out.iter()
-            .any(|cell| cell.lines.len() > 1)
-            .then_some(Self { cells: out, bottom_pad })
+        out.iter().any(|cell| cell.lines.len() > 1).then_some(Self {
+            cells: out,
+            bottom_pad,
+            notes,
+        })
+    }
+
+    pub(super) fn note_space(&self) -> f64 {
+        let all: Vec<usize> = (0..self.notes.heights.len()).collect();
+        self.notes.cost(&all)
     }
 
     /// Height the next fragment needs before it may start in a region.
     pub(super) fn minimum(&self) -> f64 {
-        self.cells
+        let mut notes = Vec::new();
+        let text = self
+            .cells
             .iter()
             .filter_map(|cell| {
                 let rest = &cell.lines[cell.taken..];
@@ -206,10 +328,33 @@ impl RowFragments {
                 let needed = (1..rest.len())
                     .find(|&n| cell.may_cut(cell.taken + n))
                     .unwrap_or(rest.len());
+                notes.extend(cell.notes_in(needed));
                 let last = rest[needed - 1].baseline;
                 Some(last - first.top + cell.top_pad + self.bottom_pad)
             })
-            .fold(0.0, f64::max)
+            .fold(0.0, f64::max);
+        text + self.notes.cost(&notes)
+    }
+
+    fn fit(&self, cell: &CellLines, available: f64) -> usize {
+        let rest = &cell.lines[cell.taken..];
+        let start = rest.first().map_or(0.0, |line| line.top);
+        let height = |y: f64| y - start + cell.top_pad + self.bottom_pad;
+        let room = rest
+            .iter()
+            .take_while(|l| height(l.baseline) <= available + 1e-6)
+            .count();
+        let mut fit = room;
+        if fit < rest.len() {
+            while fit > 0 && !cell.may_cut(cell.taken + fit) {
+                fit -= 1;
+            }
+            // A region that holds no line would never end the row.
+            if fit == 0 {
+                fit = room.max(1);
+            }
+        }
+        fit
     }
 
     /// Takes the lines that fit `available` into a fragment whose top is `top`.
@@ -218,29 +363,37 @@ impl RowFragments {
         &mut self,
         top: f64,
         available: f64,
-    ) -> (Vec<FrameItem>, f64, bool) {
+    ) -> (Vec<FrameItem>, f64, Vec<usize>, bool) {
+        let mut budget = available;
+        let (fits, notes) = loop {
+            let fits: Vec<usize> =
+                self.cells.iter().map(|cell| self.fit(cell, budget)).collect();
+            let mut notes = Vec::new();
+            let mut content = 0.0_f64;
+            for (cell, &fit) in self.cells.iter().zip(&fits) {
+                notes.extend(cell.notes_in(fit));
+                if let Some(last) = fit.checked_sub(1) {
+                    let first = cell.lines[cell.taken].top;
+                    let last = cell.lines[cell.taken + last].baseline;
+                    content = content.max(last - first + cell.top_pad + self.bottom_pad);
+                }
+            }
+            let cost = self.notes.cost(&notes);
+            let next = available - cost;
+            if content + cost <= available + 1e-6 || next >= budget - 1e-6 {
+                notes.sort_unstable();
+                break (fits, notes);
+            }
+            budget = next;
+        };
         let mut parts = Vec::with_capacity(self.cells.len());
         let (mut done, mut content) = (true, 0.0_f64);
-        for cell in &mut self.cells {
+        for (cell, &fit) in self.cells.iter_mut().zip(&fits) {
             let rest = &cell.lines[cell.taken..];
             let start = rest.first().map_or(0.0, |line| line.top);
             let shift = top + cell.top_pad - start;
             let height = |y: f64| y - start + cell.top_pad + self.bottom_pad;
-            let room = rest
-                .iter()
-                .take_while(|l| height(l.baseline) <= available + 1e-6)
-                .count();
-            let mut fit = room;
-            if fit < rest.len() {
-                while fit > 0 && !cell.may_cut(cell.taken + fit) {
-                    fit -= 1;
-                }
-                // A region that holds no line would never end the row.
-                if fit == 0 {
-                    fit = room.max(1);
-                }
-                done &= fit == rest.len();
-            }
+            done &= fit == rest.len();
             let low = if cell.taken == 0 { f64::NEG_INFINITY } else { start };
             let high = rest.get(fit).map_or(f64::INFINITY, |line| line.top);
             if let Some(last) = fit.checked_sub(1).map(|i| rest[i].baseline) {
@@ -248,7 +401,10 @@ impl RowFragments {
             }
             let mut items = Vec::new();
             for item in &cell.items {
-                let y = placement(item).map_or(start, |found| found.0);
+                let y = formula_extent(item)
+                    .map(|(top, bottom)| (top + bottom) / 2.0)
+                    .or_else(|| placement(item).map(|found| found.0))
+                    .unwrap_or(start);
                 // A finished cell has nothing left; one without lines is emitted once.
                 let here = if rest.is_empty() {
                     cell.taken == 0
@@ -264,7 +420,8 @@ impl RowFragments {
             cell.taken += fit;
             parts.push((cell.fill.clone(), items));
         }
-        let height = if done { content } else { available };
+        let cost = self.notes.cost(&notes);
+        let height = if done { content } else { available - cost };
         let mut out = Vec::new();
         for (fill, items) in parts {
             if let Some(mut fill) = fill {
@@ -276,7 +433,7 @@ impl RowFragments {
             }
             out.extend(items);
         }
-        (out, height, done)
+        (out, height, notes, done)
     }
 }
 
@@ -674,5 +831,24 @@ mod smoke {
         cells.extend(texts(12));
         let pages = laid_out(Some(55.0), (columns, vec![]), cells, None, None);
         assert!(!pages[0].is_empty(), "{pages:?}");
+    }
+
+    #[test]
+    fn an_unbreakable_cell_taller_than_the_page_starts_on_the_next_one() {
+        let cell = Content::GridCell(Arc::new(GridCellElem {
+            body: broken(1, 14),
+            x: None,
+            y: None,
+            colspan: None,
+            rowspan: None,
+            stroke: None,
+            side_strokes: None,
+            fill: None,
+            inset: None,
+            align: None,
+            breakable: Some(false),
+        }));
+        let pages = laid_out(Some(40.0), Default::default(), vec![cell], None, None);
+        assert!(pages[0].is_empty(), "{pages:?}");
     }
 }

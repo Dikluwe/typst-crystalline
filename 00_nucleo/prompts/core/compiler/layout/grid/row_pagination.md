@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/row_pagination
-Hash do Código: f6f36cfe
+Hash do Código: 5ee1bfb2
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -128,3 +128,7 @@ Prepared on 2026-12-28 at the user's request (“Quebra de linha”): vanilla-pa
 **Limits.** Filled, stroked or clipped blocks still keep the row whole, as do nested grids with strokes. A cut row loses the paint root of the blocks it cuts. The spacing between a paragraph and a list inside a cell and the wrap width of item text already differ from vanilla without a page break.
 
 Prepared on 2026-12-28 as the next grid package requested through the coordinating session: vanilla-parity correction without a protected contract or pipeline phase change.
+
+## Footnotes and formulas in cut rows (2026-12-31)
+
+Each footnote of the trial leaves an anchor after its marker. A fragment takes only the lines that fit together with the notes anchored in them, and the next fragment needs the room of its first lines and their notes. An equation is read as one box: it joins the text line whose extent holds its middle, or is a line of its own.

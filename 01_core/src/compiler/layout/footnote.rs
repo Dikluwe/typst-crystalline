@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/footnote.md
-//! @prompt-hash af5d0b22
+//! @prompt-hash c06df86a
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -334,6 +334,17 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     let frame = layouter.capture_footnote_frame(&prefix, &e.body, planned);
     layouter.pending_footnote_frames[index] = Some(frame);
     layouter.refresh_footnote_reservation();
+    if layouter.row_trial {
+        let point = crate::entities::layout_types::Point {
+            x: layouter.regions.current.cursor_x,
+            y: layouter.regions.current.cursor_y,
+        };
+        layouter
+            .regions
+            .current
+            .current_line
+            .push(super::html_frame::note_anchor_marker(index, point));
+    }
 }
 
 fn entry_prefix(marker: Content, outer: f64, indent: f64) -> Content {

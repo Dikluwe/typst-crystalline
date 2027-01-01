@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/footnote_fragments.md
-//! @prompt-hash 9adb360f
+//! @prompt-hash 51c42ab7
 //! @layer L1
 //! @updated 2026-10-26
 
@@ -759,6 +759,35 @@ impl<M: FontMetrics, S: ImageSizer> Layouter<'_, M, S> {
         frame
     }
 
+    pub(super) fn hold_footnotes(&mut self, from: usize) -> Vec<HeldNote> {
+        let count = self.pending_footnote_bodies.len();
+        if count <= from {
+            return Vec::new();
+        }
+        self.pending_footnote_plans.resize(count, None);
+        self.pending_footnote_frames.resize(count, None);
+        let held = self
+            .pending_footnote_bodies
+            .split_off(from)
+            .into_iter()
+            .zip(self.pending_footnote_plans.split_off(from))
+            .zip(self.pending_footnote_frames.split_off(from))
+            .map(|((body, plan), frame)| HeldNote { body, plan, frame })
+            .collect();
+        self.refresh_footnote_reservation();
+        held
+    }
+
+    pub(super) fn release_footnote(&mut self, note: HeldNote) {
+        let count = self.pending_footnote_bodies.len();
+        self.pending_footnote_plans.resize(count, None);
+        self.pending_footnote_frames.resize(count, None);
+        self.pending_footnote_bodies.push(note.body);
+        self.pending_footnote_plans.push(note.plan);
+        self.pending_footnote_frames.push(note.frame);
+        self.refresh_footnote_reservation();
+    }
+
     pub(super) fn refresh_footnote_reservation(&mut self) {
         if self.is_sub_frame || (self.column_mode && self.page_columns.is_none()) {
             return;
@@ -803,6 +832,13 @@ impl<M: FontMetrics, S: ImageSizer> Layouter<'_, M, S> {
         }
         self.footnote_reserved_height = reserved;
     }
+}
+
+pub(super) struct HeldNote {
+    body:
+        (u32, Box<crate::entities::content::Content>, crate::entities::content::Content),
+    plan: Option<super::page_running_requests::Cursor>,
+    pub(super) frame: Option<super::DeferredFootnoteFrame>,
 }
 
 pub(super) fn split_frame(
